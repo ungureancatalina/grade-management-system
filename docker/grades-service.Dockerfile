@@ -7,11 +7,13 @@ WORKDIR /build
 COPY pom.xml .
 COPY grades-service/pom.xml  grades-service/pom.xml
 COPY reports-service/pom.xml reports-service/pom.xml
+COPY auth-service/pom.xml    auth-service/pom.xml
 COPY api-gateway/pom.xml     api-gateway/pom.xml
 RUN mvn -B -q -pl grades-service -am dependency:go-offline
 
 COPY grades-service/src  grades-service/src
 COPY reports-service/src reports-service/src
+COPY auth-service/src    auth-service/src
 COPY api-gateway/src     api-gateway/src
 RUN mvn -B -q -pl grades-service -am package -DskipTests
 

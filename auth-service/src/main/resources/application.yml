@@ -1,0 +1,50 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: auth-service
+
+  # auth-service keeps its own database, so an account and a mark are never in
+  # the same schema. It is a second database inside the same PostgreSQL
+  # container, created by docker/postgres-init/01-create-auth-db.sql.
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/authdb}
+    username: ${SPRING_DATASOURCE_USERNAME:grades}
+    password: ${SPRING_DATASOURCE_PASSWORD:grades}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  # TODO team member 2: write V1__create_users.sql under db/migration and turn
+  # this on. It is off while the folder is empty, because Flyway refuses to
+  # start when it cannot find the location.
+  flyway:
+    enabled: false
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    ro.tpjad.auth: INFO

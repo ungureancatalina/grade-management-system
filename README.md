@@ -53,36 +53,42 @@ doing. A student opens the same application and sees only their own record.
 ## Architecture
 
 ```
-                 ┌──────────────────────────┐
-                 │   React front end        │
-                 │   localhost:3000         │
-                 └────────────┬─────────────┘
-                              │ /api/**  (HTTP)
-                 ┌────────────▼─────────────┐
-                 │   api-gateway            │  single entry point
-                 │   localhost:8080         │  checks the login token
-                 └──┬──────────┬────────┬───┘
-      /api/students │          │        │ /api/auth/**
-      /api/subjects │          │        │
-      /api/grades   │          │ /api/reports/**
-        ┌───────────▼────┐ ┌───▼──────────────┐ ┌──────────────┐
-        │ grades-service │◄┤  reports-service │ │ auth-service │
-        │ localhost:8081 │ │  localhost:8082  │ │ localhost:8083│
-        │ owns the data  │ │  no database     │ │ users, roles │
-        └───────┬────────┘ └──────────────────┘ └──────┬───────┘
-                │ JDBC                                 │ JDBC
-            ┌───▼─────────────────────────────────────▼───┐
-            │                PostgreSQL                   │
-            │                localhost:5432               │
-            └─────────────────────────────────────────────┘
+                     ┌──────────────────────────┐
+                     │     React front end      │
+                     │      localhost:3000      │
+                     └─────────────┬────────────┘
+                                   │ /api/**  (HTTP)
+                     ┌─────────────▼────────────┐
+                     │        api-gateway       │  single entry point
+                     │      localhost:8080      │  checks the login token
+                     └──┬────────┬────────┬─────┘
+        /api/students   │        │        │   /api/auth/**
+        /api/subjects   │        │        └──────────────────┐
+        /api/grades     │        │ /api/reports/**           │
+          ┌─────────────▼──┐  ┌──▼───────────────┐  ┌────────▼───────┐
+          │ grades-service │◄─┤  reports-service │  │  auth-service  │
+          │ localhost:8081 │  │  localhost:8082  │  │ localhost:8083 │
+          │  owns the data │  │   no database    │  │ accounts, roles│
+          └────────┬───────┘  └──────────────────┘  └────────┬───────┘
+                   │ JDBC                                    │ JDBC
+          ┌────────▼───────┐                        ┌────────▼───────┐
+          │    gradesdb    │                        │     authdb     │
+          └────────┬───────┘                        └────────┬───────┘
+                   └──────────────┬──────────────────────────┘
+                        ┌─────────▼──────────┐
+                        │     PostgreSQL     │
+                        │   localhost:5432   │
+                        └────────────────────┘
 ```
 
-Three things make the system genuinely distributed, rather than one web app:
+Four things make the system genuinely distributed, rather than one web app:
 
 1. the browser talks only to the **gateway**, which routes to the right service;
 2. **reports-service has no database of its own** — it asks grades-service for
    the raw marks over HTTP and computes everything from the answer;
-3. **auth-service** issues the token, and the gateway checks it on every request
+3. **auth-service keeps its own database**, so an account and a mark never
+   share a schema, exactly as separate services should;
+4. **auth-service** issues the token, and the gateway checks it on every request
    before it reaches any other service.
 
 ### Technologies
@@ -132,6 +138,7 @@ docker compose up --build
 | Gateway | http://localhost:8080 |
 | Swagger, grades | http://localhost:8081/swagger-ui.html |
 | Swagger, reports | http://localhost:8082/swagger-ui.html |
+| Swagger, auth | http://localhost:8083/swagger-ui.html |
 | Database | `localhost:5432`, db `gradesdb`, user `grades`, password `grades` |
 
 The database starts with five students, five subjects and ten grades, inserted
@@ -151,8 +158,8 @@ in `frontend/.env`.
 docker compose up -d postgres          # only the database
 ```
 
-Then run `GradesServiceApplication`, `ReportsServiceApplication` and
-`ApiGatewayApplication`, and:
+Then run `GradesServiceApplication`, `ReportsServiceApplication`,
+`AuthServiceApplication` and `ApiGatewayApplication`, and:
 
 ```bash
 cd frontend
@@ -183,7 +190,7 @@ The skeleton everybody else builds on, plus the first service end to end.
 `docker compose up --build` already brings the whole system up.
 
 **Repository and build**
-- Maven parent with the three modules, committed Maven wrapper, `.gitignore`,
+- Maven parent with the four modules, committed Maven wrapper, `.gitignore`,
   `.gitattributes`, GitHub Actions building both halves on every push.
 
 **grades-service, complete** — the module that owns the database
@@ -236,12 +243,25 @@ The skeleton everybody else builds on, plus the first service end to end.
 - `GET /api/students/{id}/subjects` was added for this: the subjects of one
   student, rather than the whole catalogue.
 
+**auth-service, the fourth microservice, as a skeleton**
+- The module exists, builds and starts on port 8083, with its own Swagger page
+  and `/api/auth/ping` answering through the gateway.
+- It has a **database of its own**, `authdb`, in the same PostgreSQL container,
+  created by `docker/postgres-init/01-create-auth-db.sql`, so an account and a
+  mark are never in the same schema.
+- `spring-security-crypto` is already a dependency, which is what gives
+  `BCryptPasswordEncoder` without locking every endpoint before a login exists.
+- The gateway already routes `/api/auth/**` to it, and `docker compose up`
+  starts it with the rest.
+- Everything inside it is marked `TODO`: the accounts, the hashing and the
+  token are part 2.
+
 **Docker**
 - A multi stage Dockerfile per service, healthchecks, startup ordering.
 - nginx serving the bundle and proxying `/api` to the gateway.
 - `docker-compose.yml` with PostgreSQL and overridable host ports.
 
-**Tests — 70, all passing**
+**Tests — 71, all passing**
 
 | Class | Tests |
 |---|---|
@@ -251,7 +271,7 @@ The skeleton everybody else builds on, plus the first service end to end.
 | `StudentControllerTest` | 12 |
 | `GradeControllerTest` | 8 |
 | `StudentRepositoryTest` | 7 |
-| context tests, one per module | 3 |
+| context tests, one per module | 4 |
 
 ---
 
@@ -298,9 +318,10 @@ calls to grades-service. What is missing:
 
 #### B. auth-service — the login, as a new microservice
 
-A fourth Spring Boot module, `auth-service`, on port 8083. Build it like
-grades-service: same package layout, same error handling, its own Flyway
-migration and its own Swagger page.
+The module already exists as a skeleton: it builds, starts on port 8083,
+connects to its own database `authdb`, publishes a Swagger page and answers
+`/api/auth/ping` through the gateway. Build the rest of it like grades-service,
+same package layout and same error handling.
 
 **Backend**
 - Entity `User`: username, password hash, full name, role, enabled.
@@ -316,16 +337,20 @@ migration and its own Swagger page.
   - `POST /api/auth/logout` — invalidates the token;
   - `GET /api/auth/me` — who the current token belongs to;
   - `POST /api/auth/users` — create an account, teacher only.
-- Its own `application.yml`, Dockerfile and entry in `docker-compose.yml`.
+- Turn Flyway back on in `application.yml` once `V1__create_users.sql`
+  exists; it is off only because the migration folder is empty.
+- Delete `controller/HealthController.java` when the real controller lands.
 
-**Front end**
-- `src/api/auth.js` and an auth context holding the token and the current user.
-- A login page in the style of the rest of the application.
-- The token attached to every request in `src/api/client.js`; a 401 answer sends
-  the user back to the login page.
-- A logout button in the header, with the name of the signed in user.
-- The nav and the action buttons hidden according to the role, for example a
-  student does not see the delete buttons.
+**Front end** — most of this is already done, see part 1
+- `src/api/auth.js` already holds the three calls, and `src/api/client.js`
+  already attaches the token to every request once one is set.
+- `src/auth/AuthContext.jsx` is the single place that knows who is signed in.
+  Replace `restoreSession` with `authApi.me()`, and have the login page call
+  `signIn` with what `authApi.login` returned.
+- What is actually left: **the login page itself**, a log out button in the
+  header where `Layout.jsx` marks the spot, and sending the user back to the
+  login page on a 401.
+- The role aware pages are finished. Nothing on them has to change.
 
 **Tests**
 - Unit tests for the calculations with a mocked `GradesClient`: averages,
@@ -349,16 +374,34 @@ Routing already works; the rest is here.
   gateway is the only door into the system.
 - Route `/api/auth/**` to auth-service, leaving login itself public.
 - A rate limiting filter.
-- One Swagger page aggregating all three services, so the examiner opens a
+- One Swagger page aggregating all four services, so the examiner opens a
   single URL.
 - A global error handler, so a service that is down produces clean JSON instead
   of a Netty stack trace.
-- Request logging with a correlation id forwarded to the services.
 - Routing tests with `WebTestClient` against stub backends.
 
-**Infrastructure**
-- Extend the GitHub Actions workflow with an end to end test running against
-  `docker compose`, covering browser → gateway → service → database.
+**Resilience, per route** — the part the course rewards most
+- A **circuit breaker**, a **retry** and a **timeout** on each route, with
+  Resilience4j, which Spring Cloud Gateway supports directly.
+- A **fallback answer**, so when grades-service is down the user is told that
+  the service is unavailable instead of waiting on a request that hangs.
+- Today one service dying takes the whole application down with it. This is
+  what makes it degrade instead, and it demonstrates well: stop one container
+  in front of the examiner and the application keeps standing.
+
+**Caching the reports**
+- The reports are recomputed from the raw marks on every single call. Cache the
+  answers of `/api/reports/**` at the gateway for a short while.
+- Measure it before and after; the difference is a real number to put in the
+  documentation.
+
+**End to end tests** — nobody else covers this
+- Part 1 tests stop at grades-service and part 2 tests stop at reports-service.
+  Nothing yet proves the four services work together.
+- Drive the whole stack, browser → gateway → service → database, with
+  Testcontainers or against a running `docker compose`.
+- Add that suite to the GitHub Actions workflow, so a broken container fails
+  the build.
 
 **Documentation, in `docs/`** — what the course grades hardest
 - architecture, with the diagrams;

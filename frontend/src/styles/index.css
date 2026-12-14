@@ -115,17 +115,6 @@ h1, h2, h3 {
   color: var(--muted);
 }
 
-/* Temporary, together with RoleSwitcher.jsx: delete both when the real
-   login page arrives in part 2. */
-.role-switch { display: flex; align-items: center; gap: 8px; }
-.role-switch__label {
-  font-size: 11px;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.role-switch select { padding: 7px 14px; font-size: 13px; }
-
 .app-nav { display: flex; gap: 28px; margin-top: 18px; }
 
 .app-nav a {

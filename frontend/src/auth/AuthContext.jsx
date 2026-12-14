@@ -6,50 +6,66 @@ import { ROLES } from './roles.js'
 // Who is using the application, and what they are allowed to see.
 //
 // ============================ FOR PART 2 ============================
-// This file is the only place the rest of the front end learns about the
-// signed in user. Nothing else calls authApi, and no page reads the token.
+// This is the only place the rest of the front end learns about the signed in
+// user. No page calls authApi and no page reads the token, so the login can be
+// added without touching a single screen.
 //
-// To plug the real login in, change loadCurrentUser below so it calls
-// authApi.me() instead of reading the stand in, and have the login page call
-// signIn. Every page keeps working as it is.
+// There is no login page yet, so the application opens as a teacher. To plug
+// the real login in:
+//   1. replace the body of restoreSession below with  return authApi.me()
+//   2. build the login page and have it call signIn with what authApi.login
+//      returned
+//   3. when restoreSession returns null, show that page instead of the routes
+//
+// A session is { role, displayName, studentId, token }, where studentId is the
+// id of the student for a STUDENT and null for a TEACHER.
 // ====================================================================
 
-const STORAGE_KEY = 'gms.currentUser'
+const STORAGE_KEY = 'gms.session'
+
+// Stand in for a signed in teacher, so the application is usable before the
+// login exists. The name is one of the teachers in the seed data.
+const DEFAULT_SESSION = {
+  role: ROLES.TEACHER,
+  displayName: 'Ioan Badarinza',
+  studentId: null,
+  token: null
+}
 
 const AuthContext = createContext(null)
 
-// Until auth-service exists, the role is chosen in the header and kept here.
-// Replace the body of this function with: return authApi.me()
-async function loadCurrentUser () {
+// Reads back the current session. Part 2 replaces this with authApi.me().
+async function restoreSession () {
   const stored = window.localStorage.getItem(STORAGE_KEY)
-  if (stored) {
-    return JSON.parse(stored)
-  }
-  return { role: ROLES.TEACHER, displayName: 'Teacher', studentId: null }
+  return stored ? JSON.parse(stored) : DEFAULT_SESSION
 }
 
-// Holds the current user and hands it to every page below it
+// Holds the signed in user and hands it to every page below it
 export function AuthProvider ({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    loadCurrentUser()
-      .then(setUser)
-      .catch(() => setUser({ role: ROLES.TEACHER, displayName: 'Teacher', studentId: null }))
+    restoreSession()
+      .then((session) => {
+        if (session?.token) {
+          setAuthToken(session.token)
+        }
+        setUser(session)
+      })
+      .catch(() => setUser(DEFAULT_SESSION))
       .finally(() => setLoading(false))
   }, [])
 
-  // Signs a user in. Part 2 calls authApi.login first and passes what it returns.
-  const signIn = useCallback((account) => {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(account))
-    if (account.token) {
-      setAuthToken(account.token)
-    }
-    setUser(account)
+  // Starts a session. The login page of part 2 calls this with what the server
+  // answered, and every page immediately follows the new role.
+  const signIn = useCallback((session) => {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
+    setAuthToken(session.token ?? null)
+    setUser(session)
   }, [])
 
-  // Signs the current user out and forgets the token
+  // Ends the session and forgets the token
   const signOut = useCallback(async () => {
     try {
       if (user?.token) {
@@ -60,7 +76,7 @@ export function AuthProvider ({ children }) {
     }
     window.localStorage.removeItem(STORAGE_KEY)
     setAuthToken(null)
-    setUser({ role: ROLES.TEACHER, displayName: 'Teacher', studentId: null })
+    setUser(DEFAULT_SESSION)
   }, [user])
 
   const value = useMemo(() => ({

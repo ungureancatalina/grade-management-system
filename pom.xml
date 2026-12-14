@@ -22,6 +22,7 @@
     <modules>
         <module>grades-service</module>   <!-- port 8081 - owns the database       -->
         <module>reports-service</module>  <!-- port 8082 - calls grades-service    -->
+        <module>auth-service</module>     <!-- port 8083 - accounts and the token  -->
         <module>api-gateway</module>      <!-- port 8080 - single entry point      -->
     </modules>
 
