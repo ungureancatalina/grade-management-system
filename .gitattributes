@@ -1,0 +1,18 @@
+# Normalise line endings so the repository is identical on Windows, macOS and
+# Linux. The shell scripts and the Maven wrapper must keep LF or they will not
+# run inside the Docker images and on GitHub Actions.
+* text=auto eol=lf
+
+mvnw           text eol=lf
+*.sh           text eol=lf
+Dockerfile     text eol=lf
+*.Dockerfile   text eol=lf
+nginx.conf     text eol=lf
+
+mvnw.cmd       text eol=crlf
+*.ps1          text eol=crlf
+
+*.png binary
+*.jpg binary
+*.pdf binary
+*.jar binary

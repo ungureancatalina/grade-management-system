@@ -1,0 +1,39 @@
+# ---- Java / Maven ----
+target/
+*.jar
+*.war
+!.mvn/wrapper/maven-wrapper.jar
+.mvn/.gradle-enterprise/
+dependency-reduced-pom.xml
+
+# ---- IDE ----
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.project
+.classpath
+
+# ---- Node / React ----
+node_modules/
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+
+# ---- Local config and secrets ----
+.env
+.env.local
+*.local.yml
+application-local.yml
+
+# ---- Logs ----
+logs/
+*.log
