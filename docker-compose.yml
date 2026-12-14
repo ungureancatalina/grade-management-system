@@ -1,0 +1,108 @@
+# Brings the whole system up with one command:
+#   docker compose up --build
+#
+#   frontend        http://localhost:3000   React, served by nginx
+#   api-gateway     http://localhost:8080   single entry point for /api
+#   grades-service  http://localhost:8081   Swagger at /swagger-ui.html
+#   reports-service http://localhost:8082   Swagger at /swagger-ui.html
+#   postgres        localhost:5432          database gradesdb
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: gms-postgres
+    environment:
+      POSTGRES_DB: gradesdb
+      POSTGRES_USER: grades
+      POSTGRES_PASSWORD: grades
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      # The services wait for this before they try to connect
+      test: ["CMD-SHELL", "pg_isready -U grades -d gradesdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [gms]
+
+  grades-service:
+    build:
+      context: .
+      dockerfile: docker/grades-service.Dockerfile
+    container_name: gms-grades-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/gradesdb
+      SPRING_DATASOURCE_USERNAME: grades
+      SPRING_DATASOURCE_PASSWORD: grades
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    networks: [gms]
+
+  reports-service:
+    build:
+      context: .
+      dockerfile: docker/reports-service.Dockerfile
+    container_name: gms-reports-service
+    environment:
+      # This is the HTTP link between the two backend modules
+      APP_GRADES_SERVICE_URL: http://grades-service:8081
+    ports:
+      - "8082:8082"
+    depends_on:
+      grades-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8082/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [gms]
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: docker/api-gateway.Dockerfile
+    container_name: gms-api-gateway
+    environment:
+      APP_GRADES_SERVICE_URL: http://grades-service:8081
+      APP_REPORTS_SERVICE_URL: http://reports-service:8082
+      APP_CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:5173
+    ports:
+      # Override GATEWAY_PORT in a local .env if something else holds 8080
+      - "${GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      grades-service:
+        condition: service_healthy
+      reports-service:
+        condition: service_healthy
+    networks: [gms]
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    container_name: gms-frontend
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    depends_on:
+      - api-gateway
+    networks: [gms]
+
+volumes:
+  postgres-data:
+
+networks:
+  gms:
+    driver: bridge
