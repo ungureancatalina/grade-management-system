@@ -1,18 +1,8 @@
 import { http } from './client.js'
 
-/**
- * Calls against /api/students.
- *
- * Every function maps one to one onto an endpoint of StudentController, so the
- * Swagger page is also the documentation of this module.
- */
+// Calls against /api/students
 export const studentsApi = {
-  /**
-   * Lists students, optionally filtered.
-   *
-   * @param {{name?: string, studyYear?: number}} filters search box and year filter
-   * @returns {Promise<Array>} the matching students
-   */
+  // Lists students, optionally filtered
   list (filters = {}) {
     const params = new URLSearchParams()
     if (filters.name) {
@@ -25,53 +15,27 @@ export const studentsApi = {
     return http.get(`/students${query ? `?${query}` : ''}`)
   },
 
-  /**
-   * Loads one student.
-   *
-   * @param {number|string} id identifier of the student
-   * @returns {Promise<object>} the student
-   */
+  // Loads one student
   get (id) {
     return http.get(`/students/${id}`)
   },
 
-  /**
-   * Loads the grades of one student.
-   *
-   * @param {number|string} id identifier of the student
-   * @returns {Promise<Array>} that student's grades
-   */
+  // Loads the grades of one student
   grades (id) {
     return http.get(`/students/${id}/grades`)
   },
 
-  /**
-   * Creates a student.
-   *
-   * @param {object} payload form values
-   * @returns {Promise<object>} the created student
-   */
+  // Creates a student
   create (payload) {
     return http.post('/students', payload)
   },
 
-  /**
-   * Updates a student.
-   *
-   * @param {number|string} id identifier of the student
-   * @param {object} payload form values
-   * @returns {Promise<object>} the updated student
-   */
+  // Updates a student
   update (id, payload) {
     return http.put(`/students/${id}`, payload)
   },
 
-  /**
-   * Deletes a student together with their grades.
-   *
-   * @param {number|string} id identifier of the student
-   * @returns {Promise<null>} nothing
-   */
+  // Deletes a student together with their grades
   remove (id) {
     return http.remove(`/students/${id}`)
   }

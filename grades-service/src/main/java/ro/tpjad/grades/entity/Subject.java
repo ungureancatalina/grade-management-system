@@ -14,13 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * A subject (course) that students can be graded on.
- *
- * <p>Mapped to the table {@code subjects}. The short {@code code} is unique and
- * is what the user interface and the reports service use to identify a subject
- * in a human readable way.</p>
- */
+// A subject (course) that students can be graded on
 @Entity
 @Table(name = "subjects")
 public class Subject {
@@ -44,24 +38,16 @@ public class Subject {
     @Column(name = "semester", nullable = false)
     private Integer semester;
 
-    /** Grades recorded for this subject; removed together with the subject. */
+    // Grades recorded for this subject; removed together with the subject
     @OneToMany(mappedBy = "subject", cascade = CascadeType.ALL,
                orphanRemoval = true, fetch = FetchType.LAZY)
     private List<Grade> grades = new ArrayList<>();
 
-    /** Required no-argument constructor used by Hibernate. */
+    // Required no-argument constructor used by Hibernate
     protected Subject() {
     }
 
-    /**
-     * Creates a subject with all business fields populated.
-     *
-     * @param code     unique short code, for example {@code TPJAD}
-     * @param name     full name of the subject
-     * @param teacher  name of the teacher holding the course
-     * @param credits  number of ECTS credits, 1 to 30
-     * @param semester semester in which the subject is taught, 1 or 2
-     */
+    // Creates a subject with all business fields populated
     public Subject(String code, String name, String teacher, Integer credits, Integer semester) {
         this.code = code;
         this.name = name;

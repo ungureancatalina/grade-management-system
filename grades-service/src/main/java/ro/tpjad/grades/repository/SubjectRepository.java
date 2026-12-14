@@ -6,32 +6,15 @@ import ro.tpjad.grades.entity.Subject;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Spring Data JPA repository for {@link Subject}.
- */
+// Spring Data JPA repository for Subject
 public interface SubjectRepository extends JpaRepository<Subject, Long> {
 
-    /**
-     * Finds a subject by its unique short code.
-     *
-     * @param code code to look for, for example {@code TPJAD}
-     * @return the matching subject, or an empty optional
-     */
+    // Finds a subject by its unique short code
     Optional<Subject> findByCode(String code);
 
-    /**
-     * Lists the subjects taught in one semester.
-     *
-     * @param semester semester to filter on, 1 or 2
-     * @return subjects of that semester, ordered by name
-     */
+    // Lists the subjects taught in one semester
     List<Subject> findBySemesterOrderByNameAsc(Integer semester);
 
-    /**
-     * Case insensitive search over the subject name.
-     *
-     * @param term fragment typed by the user
-     * @return subjects whose name contains the term
-     */
+    // Case insensitive search over the subject name
     List<Subject> findByNameContainingIgnoreCaseOrderByNameAsc(String term);
 }

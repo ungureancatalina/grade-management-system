@@ -5,17 +5,11 @@ import io.swagger.v3.oas.models.info.Info;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/**
- * Describes this service in the OpenAPI document rendered by Swagger UI.
- */
+// Describes this service in the OpenAPI document rendered by Swagger UI
 @Configuration
 public class OpenApiConfig {
 
-    /**
-     * Builds the top level OpenAPI description of the reports service.
-     *
-     * @return the OpenAPI metadata picked up by springdoc
-     */
+    // Builds the top level OpenAPI description of the reports service
     @Bean
     public OpenAPI reportsServiceOpenApi() {
         return new OpenAPI().info(new Info()

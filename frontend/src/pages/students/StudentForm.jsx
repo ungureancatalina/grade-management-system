@@ -11,16 +11,7 @@ const EMPTY = {
   studyYear: 1
 }
 
-/**
- * Create and edit form for a student.
- *
- * The same component serves both cases: when a student is passed in, the fields
- * start filled and the submit handler sends a PUT, otherwise a POST.
- *
- * @param {{student?: object, onSubmit: Function, onClose: Function}} props
- *   student to edit, the save callback and the close callback
- * @returns {JSX.Element} the form inside a dialog
- */
+// Create and edit form for a student
 export default function StudentForm ({ student, onSubmit, onClose }) {
   const [values, setValues] = useState(student
     ? {
@@ -35,12 +26,7 @@ export default function StudentForm ({ student, onSubmit, onClose }) {
   const [failure, setFailure] = useState('')
   const [saving, setSaving] = useState(false)
 
-  /**
-   * Keeps one field of the form in state.
-   *
-   * @param {string} name field name
-   * @returns {Function} the change handler for that input
-   */
+  // Keeps one field of the form in state
   const change = (name) => (event) => {
     const raw = event.target.value
     setValues((current) => ({
@@ -49,12 +35,8 @@ export default function StudentForm ({ student, onSubmit, onClose }) {
     }))
   }
 
-  /**
-   * Checks the fields in the browser, mirroring the Bean Validation rules of
-   * the backend so the user is told before a request goes out.
-   *
-   * @returns {boolean} true when the form may be submitted
-   */
+  // Checks the fields in the browser, mirroring the Bean Validation rules of the backend so
+  // the user is told before a request goes out
   const validate = () => {
     const found = {}
     if (!values.firstName.trim()) {
@@ -78,11 +60,7 @@ export default function StudentForm ({ student, onSubmit, onClose }) {
     return Object.keys(found).length === 0
   }
 
-  /**
-   * Validates and sends the form, showing the backend message on failure.
-   *
-   * @param {import('react').FormEvent} event the submit event
-   */
+  // Validates and sends the form, showing the backend message on failure
   const submit = async (event) => {
     event.preventDefault()
     if (!validate()) {

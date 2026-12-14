@@ -1,9 +1,4 @@
-/**
- * Shown instead of an empty table.
- *
- * @param {{title: string, hint?: string}} props
- * @returns {JSX.Element} the placeholder block
- */
+// Shown instead of an empty table
 export default function EmptyState ({ title, hint }) {
   return (
     <div className="empty-state">

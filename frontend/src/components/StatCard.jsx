@@ -1,10 +1,4 @@
-/**
- * One figure in the row of cards at the top of a page.
- *
- * @param {{label: string, value: string|number, tone?: 'plain'|'good'|'warn'}} props
- *   the caption, the figure, and an optional colour for the figure
- * @returns {JSX.Element} the card
- */
+// One figure in the row of cards at the top of a page
 export default function StatCard ({ label, value, tone = 'plain' }) {
   const toneClass = tone === 'plain' ? '' : ` stat__value--${tone}`
   return (

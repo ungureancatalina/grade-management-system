@@ -13,14 +13,7 @@ import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.util.Objects;
 
-/**
- * A single mark awarded to a student for a subject.
- *
- * <p>Mapped to the table {@code grades}. The row carries two foreign keys, so a
- * grade is always attached to exactly one student and one subject. Both
- * associations are lazy; the mapper fetches the parents explicitly when it
- * needs their names for the response payload.</p>
- */
+// A single mark awarded to a student for a subject
 @Entity
 @Table(name = "grades")
 public class Grade {
@@ -37,7 +30,8 @@ public class Grade {
     @JoinColumn(name = "subject_id", nullable = false)
     private Subject subject;
 
-    /** The mark itself, on the Romanian 1 to 10 scale. */
+    // The mark itself, on the Romanian 1 to 10 scale
+    // Called grade_value because "value" is a reserved word in H2, used by the tests
     @Column(name = "grade_value", nullable = false)
     private Integer value;
 
@@ -47,19 +41,11 @@ public class Grade {
     @Column(name = "observations", length = 255)
     private String observations;
 
-    /** Required no-argument constructor used by Hibernate. */
+    // Required no-argument constructor used by Hibernate
     protected Grade() {
     }
 
-    /**
-     * Creates a grade linking a student to a subject.
-     *
-     * @param student      the graded student, already persisted
-     * @param subject      the subject the mark belongs to, already persisted
-     * @param value        mark between 1 and 10
-     * @param examDate     day the exam was taken
-     * @param observations free text note, may be {@code null}
-     */
+    // Creates a grade linking a student to a subject
     public Grade(Student student, Subject subject, Integer value,
                  LocalDate examDate, String observations) {
         this.student = student;
@@ -69,11 +55,7 @@ public class Grade {
         this.observations = observations;
     }
 
-    /**
-     * Tells whether the mark is a passing one.
-     *
-     * @return {@code true} when the value is 5 or higher
-     */
+    // Tells whether the mark is a passing one
     public boolean isPassing() {
         return value != null && value >= 5;
     }

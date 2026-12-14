@@ -14,14 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * A student enrolled in the faculty.
- *
- * <p>Mapped by Hibernate to the table {@code students}. The e-mail address is
- * unique, so it also acts as a natural business key: trying to save a second
- * student with the same address fails at database level and is translated into
- * an HTTP 409 by the service layer.</p>
- */
+// A student enrolled in the faculty
 @Entity
 @Table(name = "students")
 public class Student {
@@ -45,29 +38,16 @@ public class Student {
     @Column(name = "study_year", nullable = false)
     private Integer studyYear;
 
-    /**
-     * Grades awarded to this student. Deleting a student deletes their grades
-     * as well ({@code orphanRemoval}), because a grade cannot exist on its own.
-     * Loaded lazily so that listing students never drags the whole grade table
-     * into memory.
-     */
+    // Deleting a student deletes their grades, they cannot exist on their own
     @OneToMany(mappedBy = "student", cascade = CascadeType.ALL,
                orphanRemoval = true, fetch = FetchType.LAZY)
     private List<Grade> grades = new ArrayList<>();
 
-    /** Required no-argument constructor used by Hibernate when hydrating rows. */
+    // Required no-argument constructor used by Hibernate when hydrating rows
     protected Student() {
     }
 
-    /**
-     * Creates a student with all business fields populated.
-     *
-     * @param firstName          given name, never blank
-     * @param lastName           family name, never blank
-     * @param email              unique e-mail address
-     * @param registrationNumber unique faculty registration number
-     * @param studyYear          year of study, 1 to 6
-     */
+    // Creates a student with all business fields populated
     public Student(String firstName, String lastName, String email,
                    String registrationNumber, Integer studyYear) {
         this.firstName = firstName;
@@ -77,11 +57,7 @@ public class Student {
         this.studyYear = studyYear;
     }
 
-    /**
-     * Convenience accessor used by the REST layer and by the search endpoint.
-     *
-     * @return first and last name joined by a single space
-     */
+    // Convenience accessor used by the REST layer and by the search endpoint
     public String getFullName() {
         return firstName + " " + lastName;
     }
@@ -134,10 +110,7 @@ public class Student {
         return grades;
     }
 
-    /**
-     * Two students are the same when they share a persisted identifier.
-     * Transient instances are only equal to themselves.
-     */
+    // Two students are the same when they share a persisted identifier
     @Override
     public boolean equals(Object other) {
         if (this == other) {

@@ -1,17 +1,9 @@
 import { useEffect, useState } from 'react'
 import { gradesApi } from '../api/grades.js'
 
-/**
- * Loads every grade once and derives the figures the stat cards show.
- *
- * The averages computed here are plain arithmetic means over the grades the
- * browser already holds. The proper reports, weighted by credits and computed
- * server side, belong to reports-service and arrive with part 2; this hook is
- * only what the grades service alone can honestly provide.
- *
- * @returns {{total: number, average: string, failing: number, byStudent: Map<number, {sum: number, count: number}>}}
- *   the overall figures plus a per student tally used by the student table
- */
+// Loads every grade once and derives the figures the stat cards show.
+// These are plain averages over what the browser already holds. The weighted
+// averages computed on the server belong to reports-service, in part 2.
 export function useGradeStats () {
   const [stats, setStats] = useState({
     total: 0,

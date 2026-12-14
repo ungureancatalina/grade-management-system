@@ -8,11 +8,7 @@ import StatusMessage from '../../components/StatusMessage.jsx'
 import { useAsyncList } from '../../hooks/useAsyncList.js'
 import SubjectForm from './SubjectForm.jsx'
 
-/**
- * Subject list with search, semester filter and the create, edit, delete flow.
- *
- * @returns {JSX.Element} the subjects page
- */
+// Subject list with search, semester filter and the create, edit, delete flow
 export default function SubjectsPage () {
   const [search, setSearch] = useState('')
   const [semester, setSemester] = useState('')
@@ -35,11 +31,7 @@ export default function SubjectsPage () {
   const totalCredits = items.reduce((sum, subject) => sum + subject.credits, 0)
   const totalGrades = items.reduce((sum, subject) => sum + subject.gradeCount, 0)
 
-  /**
-   * Stores a new subject and refreshes the list.
-   *
-   * @param {object} values form values
-   */
+  // Stores a new subject and refreshes the list
   const create = async (values) => {
     await subjectsApi.create(values)
     setCreating(false)
@@ -47,11 +39,7 @@ export default function SubjectsPage () {
     reload()
   }
 
-  /**
-   * Saves the subject currently being edited.
-   *
-   * @param {object} values form values
-   */
+  // Saves the subject currently being edited
   const update = async (values) => {
     await subjectsApi.update(editing.id, values)
     setEditing(null)
@@ -59,7 +47,7 @@ export default function SubjectsPage () {
     reload()
   }
 
-  /** Deletes the subject held in the confirmation dialog. */
+  // Deletes the subject held in the confirmation dialog
   const confirmDelete = async () => {
     setBusy(true)
     try {

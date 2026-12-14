@@ -7,15 +7,7 @@ import GradeBadge from '../../components/GradeBadge.jsx'
 import StatCard from '../../components/StatCard.jsx'
 import StatusMessage from '../../components/StatusMessage.jsx'
 
-/**
- * Detail page of one student with the list of their grades.
- *
- * The averages shown here are plain arithmetic means computed in the browser
- * from the grades that were loaded. The weighted averages and the ranking come
- * from the reports service.
- *
- * @returns {JSX.Element} the student detail page
- */
+// Detail page of one student with the list of their grades
 export default function StudentDetailPage () {
   const { id } = useParams()
   const [student, setStudent] = useState(null)

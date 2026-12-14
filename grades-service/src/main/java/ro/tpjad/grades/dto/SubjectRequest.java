@@ -6,15 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-/**
- * Payload accepted when creating or updating a subject.
- *
- * @param code     unique short code
- * @param name     full name of the subject
- * @param teacher  teacher holding the course
- * @param credits  number of credits, 1 to 30
- * @param semester semester, 1 or 2
- */
+// Payload accepted when creating or updating a subject
 public record SubjectRequest(
 
         @NotBlank(message = "Code is required")

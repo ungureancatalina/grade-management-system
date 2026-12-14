@@ -14,25 +14,14 @@ import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * Turns the exceptions thrown anywhere in the service into clean JSON answers.
- *
- * <p>Without this class Spring would return its own default error page, which
- * is awkward to consume from React. Every handler here produces the same
- * {@link ApiError} shape.</p>
- */
+// Turns the exceptions thrown anywhere in the service into clean JSON answers,
+// so the React side always gets the same shape instead of a Spring error page
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
     private static final Logger LOG = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    /**
-     * Handles a missing entity.
-     *
-     * @param exception the thrown exception
-     * @param request   current request, used only for its path
-     * @return HTTP 404 carrying the explanation
-     */
+    // Handles a missing entity
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ApiError> handleNotFound(ResourceNotFoundException exception,
                                                    HttpServletRequest request) {
@@ -41,13 +30,7 @@ public class GlobalExceptionHandler {
                         exception.getMessage(), request.getRequestURI()));
     }
 
-    /**
-     * Handles a broken uniqueness rule.
-     *
-     * @param exception the thrown exception
-     * @param request   current request, used only for its path
-     * @return HTTP 409 carrying the explanation
-     */
+    // Handles a broken uniqueness rule
     @ExceptionHandler(DuplicateResourceException.class)
     public ResponseEntity<ApiError> handleDuplicate(DuplicateResourceException exception,
                                                     HttpServletRequest request) {
@@ -56,14 +39,8 @@ public class GlobalExceptionHandler {
                         exception.getMessage(), request.getRequestURI()));
     }
 
-    /**
-     * Handles a payload that failed Bean Validation, collecting one message per
-     * rejected field so the form can highlight the exact inputs.
-     *
-     * @param exception the validation failure raised by Spring
-     * @param request   current request, used only for its path
-     * @return HTTP 400 carrying a field name to message map
-     */
+    // Handles a payload that failed Bean Validation, collecting one message per rejected
+    // field so the form can highlight the exact inputs
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException exception,
                                                      HttpServletRequest request) {
@@ -77,14 +54,8 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(body);
     }
 
-    /**
-     * Last resort handler, so an unexpected bug still produces valid JSON and
-     * gets written to the log with its stack trace.
-     *
-     * @param exception the unexpected exception
-     * @param request   current request, used only for its path
-     * @return HTTP 500 with a neutral message
-     */
+    // Last resort handler, so an unexpected bug still produces valid JSON and gets written
+    // to the log with its stack trace
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> handleUnexpected(Exception exception,
                                                      HttpServletRequest request) {

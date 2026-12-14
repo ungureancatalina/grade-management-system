@@ -29,13 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Web layer tests for {@link StudentController}.
- *
- * <p>Only the MVC slice is started: the service is a Mockito bean, so these
- * tests check routing, JSON shape, validation and the status codes produced by
- * the global exception handler, not the business rules.</p>
- */
+// Web layer tests for StudentController
 @WebMvcTest(StudentController.class)
 @DisplayName("StudentController")
 class StudentControllerTest {

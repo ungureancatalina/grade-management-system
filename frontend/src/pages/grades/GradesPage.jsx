@@ -11,13 +11,7 @@ import StatusMessage from '../../components/StatusMessage.jsx'
 import { useAsyncList } from '../../hooks/useAsyncList.js'
 import GradeForm from './GradeForm.jsx'
 
-/**
- * Grade list with filters by student and by subject, plus the create, edit and
- * delete flow. The two dropdowns of the form are fed from the student and
- * subject endpoints, so a grade can never point at something that is gone.
- *
- * @returns {JSX.Element} the grades page
- */
+// Grade list with filters by student and by subject, plus the create, edit and delete flow
 export default function GradesPage () {
   const [studentId, setStudentId] = useState('')
   const [subjectId, setSubjectId] = useState('')
@@ -55,11 +49,7 @@ export default function GradesPage () {
     : null
   const failing = items.filter((grade) => !grade.passing).length
 
-  /**
-   * Awards a grade and refreshes the list.
-   *
-   * @param {object} values form values
-   */
+  // Awards a grade and refreshes the list
   const create = async (values) => {
     await gradesApi.create(values)
     setCreating(false)
@@ -67,11 +57,7 @@ export default function GradesPage () {
     reload()
   }
 
-  /**
-   * Saves the grade currently being edited.
-   *
-   * @param {object} values form values
-   */
+  // Saves the grade currently being edited
   const update = async (values) => {
     await gradesApi.update(editing.id, values)
     setEditing(null)
@@ -79,7 +65,7 @@ export default function GradesPage () {
     reload()
   }
 
-  /** Deletes the grade held in the confirmation dialog. */
+  // Deletes the grade held in the confirmation dialog
   const confirmDelete = async () => {
     setBusy(true)
     try {

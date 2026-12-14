@@ -336,8 +336,9 @@ Routing already works; the rest is here.
 - precisely who did what;
 - written in the style of the application chapter of a bachelor thesis.
 
-Every class and method in the code already carries a Javadoc comment, so the
-method descriptions can be written from those rather than from scratch.
+The code carries short comments saying what each class and method does, which
+are a starting point for the method by method description, not a substitute
+for it. The written documentation has to explain the how and the why.
 
 ### Order of work
 
@@ -399,8 +400,8 @@ Every error has the same shape:
 ## Conventions
 
 - Java packages: `ro.tpjad.<module>`.
-- Every public class and method carries a Javadoc comment; the documentation in
-  `docs/` is written from those.
+- Comments are short, one or two lines, saying what a class or a method does, and
+  a `//` note only where the code is not obvious on its own.
 - Commit messages: `<module>: what changed`, for example
   `reports-service: add weighted average`.
 - One branch per part, `catalina`, `part2-reports-auth` and `part3-gateway`,

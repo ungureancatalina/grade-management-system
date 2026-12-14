@@ -10,21 +10,11 @@ import org.springframework.context.annotation.Configuration;
 
 import java.util.List;
 
-/**
- * Describes the service in the OpenAPI document that Swagger UI renders.
- *
- * <p>Springdoc discovers the controllers on its own; this bean only adds the
- * title, the version and the list of servers, so the page is self explanatory
- * when it is shown during the project presentation.</p>
- */
+// Describes the service in the OpenAPI document that Swagger UI renders
 @Configuration
 public class OpenApiConfig {
 
-    /**
-     * Builds the top level OpenAPI description of this service.
-     *
-     * @return the OpenAPI metadata picked up by springdoc
-     */
+    // Builds the top level OpenAPI description of this service
     @Bean
     public OpenAPI gradesServiceOpenApi() {
         return new OpenAPI()

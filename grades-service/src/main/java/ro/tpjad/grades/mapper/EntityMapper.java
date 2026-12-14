@@ -8,24 +8,12 @@ import ro.tpjad.grades.entity.Grade;
 import ro.tpjad.grades.entity.Student;
 import ro.tpjad.grades.entity.Subject;
 
-/**
- * Converts Hibernate entities into the records published by the REST API.
- *
- * <p>Written by hand instead of using MapStruct so that every field of the
- * contract is visible in one place, which also makes the documentation of the
- * API easier to keep honest.</p>
- */
+// Converts Hibernate entities into the records published by the REST API
 @Component
 public class EntityMapper {
 
-    /**
-     * Maps a student, taking the grade count from the caller because counting
-     * through the lazy collection would issue an extra query per row.
-     *
-     * @param student    entity loaded from the database
-     * @param gradeCount number of grades on record for that student
-     * @return the API representation of the student
-     */
+    // Maps a student, taking the grade count from the caller because counting through the
+    // lazy collection would issue an extra query per row
     public StudentResponse toStudentResponse(Student student, long gradeCount) {
         return new StudentResponse(
                 student.getId(),
@@ -38,13 +26,7 @@ public class EntityMapper {
                 gradeCount);
     }
 
-    /**
-     * Maps a subject.
-     *
-     * @param subject    entity loaded from the database
-     * @param gradeCount number of grades recorded for that subject
-     * @return the API representation of the subject
-     */
+    // Maps a subject
     public SubjectResponse toSubjectResponse(Subject subject, long gradeCount) {
         return new SubjectResponse(
                 subject.getId(),
@@ -56,14 +38,8 @@ public class EntityMapper {
                 gradeCount);
     }
 
-    /**
-     * Maps a grade, flattening the student and the subject into the payload.
-     * The caller must have loaded both associations, otherwise Hibernate would
-     * hit the database again while this method reads them.
-     *
-     * @param grade entity loaded with {@code join fetch}
-     * @return the API representation of the grade
-     */
+    // The caller must have loaded both parents, otherwise reading them here hits
+    // the database again
     public GradeResponse toGradeResponse(Grade grade) {
         Student student = grade.getStudent();
         Subject subject = grade.getSubject();

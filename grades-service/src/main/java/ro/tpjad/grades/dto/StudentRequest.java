@@ -7,18 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-/**
- * Payload accepted when creating or updating a student.
- *
- * <p>The annotations are checked by Bean Validation before the controller
- * method body runs, so the service layer never sees a malformed student.</p>
- *
- * @param firstName          given name
- * @param lastName           family name
- * @param email              unique e-mail address
- * @param registrationNumber unique faculty registration number
- * @param studyYear          year of study, 1 to 6
- */
+// Payload accepted when creating or updating a student
 public record StudentRequest(
 
         @NotBlank(message = "First name is required")

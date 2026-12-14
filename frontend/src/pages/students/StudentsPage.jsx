@@ -10,11 +10,7 @@ import { useAsyncList } from '../../hooks/useAsyncList.js'
 import { useGradeStats } from '../../hooks/useGradeStats.js'
 import StudentForm from './StudentForm.jsx'
 
-/**
- * Student list with search, year filter and the full create, edit, delete flow.
- *
- * @returns {JSX.Element} the students page
- */
+// Student list with search, year filter and the full create, edit, delete flow
 export default function StudentsPage () {
   const [search, setSearch] = useState('')
   const [studyYear, setStudyYear] = useState('')
@@ -36,23 +32,14 @@ export default function StudentsPage () {
 
   const stats = useGradeStats()
 
-  /**
-   * Reads the arithmetic mean of one student out of the tally the stats hook
-   * built, so the table needs no extra request per row.
-   *
-   * @param {number} studentId identifier of the student
-   * @returns {string} the average with two decimals, or a dash
-   */
+  // Reads the arithmetic mean of one student out of the tally the stats hook built, so the
+  // table needs no extra request per row
   const averageOf = (studentId) => {
     const tally = stats.byStudent.get(studentId)
     return tally && tally.count ? (tally.sum / tally.count).toFixed(2) : '-'
   }
 
-  /**
-   * Stores a new student and refreshes the list.
-   *
-   * @param {object} values form values
-   */
+  // Stores a new student and refreshes the list
   const create = async (values) => {
     await studentsApi.create(values)
     setCreating(false)
@@ -60,11 +47,7 @@ export default function StudentsPage () {
     reload()
   }
 
-  /**
-   * Saves the student currently being edited.
-   *
-   * @param {object} values form values
-   */
+  // Saves the student currently being edited
   const update = async (values) => {
     await studentsApi.update(editing.id, values)
     setEditing(null)
@@ -72,7 +55,7 @@ export default function StudentsPage () {
     reload()
   }
 
-  /** Deletes the student held in the confirmation dialog. */
+  // Deletes the student held in the confirmation dialog
   const confirmDelete = async () => {
     setBusy(true)
     try {

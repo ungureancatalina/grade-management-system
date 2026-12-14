@@ -1,27 +1,14 @@
 package ro.tpjad.grades.exception;
 
-/**
- * Thrown when a request names an entity that does not exist.
- *
- * <p>Translated into HTTP 404 by {@link GlobalExceptionHandler}.</p>
- */
+// Thrown when a request names an entity that does not exist
 public class ResourceNotFoundException extends RuntimeException {
 
-    /**
-     * Builds the exception with a message naming the type and the identifier.
-     *
-     * @param resource human readable type, for example {@code Student}
-     * @param id       identifier that was not found
-     */
+    // Builds the exception with a message naming the type and the identifier
     public ResourceNotFoundException(String resource, Object id) {
         super(resource + " with id " + id + " was not found");
     }
 
-    /**
-     * Builds the exception with a ready made message.
-     *
-     * @param message text returned to the caller
-     */
+    // Builds the exception with a ready made message
     public ResourceNotFoundException(String message) {
         super(message);
     }

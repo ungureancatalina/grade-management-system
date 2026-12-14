@@ -1,11 +1,6 @@
 import Modal from './Modal.jsx'
 
-/**
- * Asks the user to confirm a delete before it happens.
- *
- * @param {{title: string, message: string, onConfirm: Function, onCancel: Function, busy?: boolean}} props
- * @returns {JSX.Element} the confirmation dialog
- */
+// Asks the user to confirm a delete before it happens
 export default function ConfirmDialog ({ title, message, onConfirm, onCancel, busy = false }) {
   return (
     <Modal title={title} onClose={onCancel}>

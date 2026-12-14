@@ -34,11 +34,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * Unit tests for {@link GradeService}, the module the reports service depends
- * on. The rule under the most scrutiny is the one grade per student and
- * subject constraint.
- */
+// Unit tests for GradeService, the module the reports service depends on
 @ExtendWith(MockitoExtension.class)
 @DisplayName("GradeService")
 class GradeServiceTest {

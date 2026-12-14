@@ -9,15 +9,7 @@ import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
 
-/**
- * Payload accepted when awarding or editing a grade.
- *
- * @param studentId    identifier of an existing student
- * @param subjectId    identifier of an existing subject
- * @param value        mark between 1 and 10
- * @param examDate     day of the exam, today or earlier
- * @param observations optional note
- */
+// Payload accepted when awarding or editing a grade
 public record GradeRequest(
 
         @NotNull(message = "Student is required")

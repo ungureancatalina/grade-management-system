@@ -25,13 +25,7 @@ import ro.tpjad.grades.service.GradeService;
 import java.net.URI;
 import java.util.List;
 
-/**
- * REST endpoints for grades, published under {@code /api/grades}.
- *
- * <p>These are the endpoints the reports service calls over HTTP, so the shape
- * of {@link GradeResponse} is effectively the contract between the two
- * backend modules.</p>
- */
+// REST endpoints for grades, published under /api/grades
 @RestController
 @RequestMapping("/api/grades")
 @Tag(name = "Grades", description = "Award, list, update and delete grades")
@@ -39,22 +33,12 @@ public class GradeController {
 
     private final GradeService gradeService;
 
-    /**
-     * Constructor injection of the grade service.
-     *
-     * @param gradeService grade business rules
-     */
+    // Constructor injection of the grade service
     public GradeController(GradeService gradeService) {
         this.gradeService = gradeService;
     }
 
-    /**
-     * Lists grades, optionally narrowed to one student or one subject.
-     *
-     * @param studentId optional student filter
-     * @param subjectId optional subject filter
-     * @return HTTP 200 with the matching grades
-     */
+    // Lists grades, optionally narrowed to one student or one subject
     @GetMapping
     @Operation(summary = "List grades",
             description = "Returns every grade, or only those of one student or one subject")
@@ -77,12 +61,7 @@ public class GradeController {
         return gradeService.findAll();
     }
 
-    /**
-     * Loads one grade by identifier.
-     *
-     * @param id identifier taken from the path
-     * @return HTTP 200 with the grade
-     */
+    // Loads one grade by identifier
     @GetMapping("/{id}")
     @Operation(summary = "Get one grade")
     @ApiResponses({
@@ -93,12 +72,7 @@ public class GradeController {
         return gradeService.findById(id);
     }
 
-    /**
-     * Awards a grade.
-     *
-     * @param request validated payload
-     * @return HTTP 201 with the stored grade and a Location header
-     */
+    // Awards a grade
     @PostMapping
     @Operation(summary = "Award a grade",
             description = "A student can hold only one grade per subject")
@@ -115,13 +89,7 @@ public class GradeController {
                 .body(created);
     }
 
-    /**
-     * Updates a grade.
-     *
-     * @param id      identifier of the grade to update
-     * @param request validated payload
-     * @return HTTP 200 with the updated grade
-     */
+    // Updates a grade
     @PutMapping("/{id}")
     @Operation(summary = "Update a grade")
     @ApiResponses({
@@ -135,11 +103,7 @@ public class GradeController {
         return gradeService.update(id, request);
     }
 
-    /**
-     * Deletes a grade.
-     *
-     * @param id identifier of the grade to delete
-     */
+    // Deletes a grade
     @DeleteMapping("/{id}")
     @Operation(summary = "Delete a grade")
     @ApiResponses({

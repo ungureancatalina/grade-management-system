@@ -16,12 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Repository tests running against an in-memory H2 database.
- *
- * <p>These prove that the hand written JPQL queries compile and return what
- * the service layer expects, which mocked repositories can never show.</p>
- */
+// Repository tests running against an in-memory H2 database
 @DataJpaTest
 @ActiveProfiles("test")
 @DisplayName("Repositories on a real database")
@@ -36,7 +31,7 @@ class StudentRepositoryTest {
     @Autowired
     private GradeRepository gradeRepository;
 
-    /** Used to control the persistence context when testing the cascades. */
+    // Used to control the persistence context when testing the cascades
     @Autowired
     private TestEntityManager entityManager;
 

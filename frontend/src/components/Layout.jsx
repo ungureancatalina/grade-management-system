@@ -1,11 +1,6 @@
 import { NavLink } from 'react-router-dom'
 
-/**
- * Application frame: header, navigation and the slot every page renders into.
- *
- * @param {{children: import('react').ReactNode}} props the active page
- * @returns {JSX.Element} the page wrapped in the shared chrome
- */
+// Application frame: header, navigation and the slot every page renders into
 export default function Layout ({ children }) {
   return (
     <div className="app">

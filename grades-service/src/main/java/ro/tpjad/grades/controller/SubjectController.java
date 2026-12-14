@@ -27,9 +27,7 @@ import ro.tpjad.grades.service.SubjectService;
 import java.net.URI;
 import java.util.List;
 
-/**
- * REST endpoints for subjects, published under {@code /api/subjects}.
- */
+// REST endpoints for subjects, published under /api/subjects
 @RestController
 @RequestMapping("/api/subjects")
 @Tag(name = "Subjects", description = "Create, read, update and delete subjects")
@@ -38,24 +36,13 @@ public class SubjectController {
     private final SubjectService subjectService;
     private final GradeService gradeService;
 
-    /**
-     * Constructor injection of the two services this controller delegates to.
-     *
-     * @param subjectService subject business rules
-     * @param gradeService   used for the nested grades endpoint
-     */
+    // Constructor injection of the two services this controller delegates to
     public SubjectController(SubjectService subjectService, GradeService gradeService) {
         this.subjectService = subjectService;
         this.gradeService = gradeService;
     }
 
-    /**
-     * Lists subjects, optionally filtered by name or by semester.
-     *
-     * @param name     optional fragment of the subject name
-     * @param semester optional semester, 1 or 2
-     * @return HTTP 200 with the matching subjects
-     */
+    // Lists subjects, optionally filtered by name or by semester
     @GetMapping
     @Operation(summary = "List subjects",
             description = "Returns every subject. Pass name to search, or semester to filter.")
@@ -75,12 +62,7 @@ public class SubjectController {
         return subjectService.findAll();
     }
 
-    /**
-     * Loads one subject by identifier.
-     *
-     * @param id identifier taken from the path
-     * @return HTTP 200 with the subject
-     */
+    // Loads one subject by identifier
     @GetMapping("/{id}")
     @Operation(summary = "Get one subject")
     @ApiResponses({
@@ -91,12 +73,7 @@ public class SubjectController {
         return subjectService.findById(id);
     }
 
-    /**
-     * Lists the grades recorded for one subject.
-     *
-     * @param id identifier of the subject
-     * @return HTTP 200 with that subject's grades
-     */
+    // Lists the grades recorded for one subject
     @GetMapping("/{id}/grades")
     @Operation(summary = "List the grades of one subject",
             description = "Used by the subject detail page and by the reports service")
@@ -108,12 +85,7 @@ public class SubjectController {
         return gradeService.findBySubject(id);
     }
 
-    /**
-     * Creates a subject.
-     *
-     * @param request validated payload
-     * @return HTTP 201 with the stored subject and a Location header
-     */
+    // Creates a subject
     @PostMapping
     @Operation(summary = "Create a subject")
     @ApiResponses({
@@ -128,13 +100,7 @@ public class SubjectController {
                 .body(created);
     }
 
-    /**
-     * Updates a subject.
-     *
-     * @param id      identifier of the subject to update
-     * @param request validated payload
-     * @return HTTP 200 with the updated subject
-     */
+    // Updates a subject
     @PutMapping("/{id}")
     @Operation(summary = "Update a subject")
     @ApiResponses({
@@ -148,11 +114,7 @@ public class SubjectController {
         return subjectService.update(id, request);
     }
 
-    /**
-     * Deletes a subject and the grades recorded for it.
-     *
-     * @param id identifier of the subject to delete
-     */
+    // Deletes a subject and the grades recorded for it
     @DeleteMapping("/{id}")
     @Operation(summary = "Delete a subject", description = "Also deletes every grade for that subject")
     @ApiResponses({

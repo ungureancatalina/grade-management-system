@@ -16,14 +16,7 @@ import ro.tpjad.grades.repository.SubjectRepository;
 
 import java.util.List;
 
-/**
- * Business rules around grades.
- *
- * <p>This is the part of the service the reports module depends on: the two
- * read endpoints exposed here are the HTTP contract it consumes over the
- * network. Only one mark per student and subject is accepted, which is the
- * rule that makes a per subject average meaningful.</p>
- */
+// Business rules around grades
 @Service
 @Transactional(readOnly = true)
 public class GradeService {
@@ -33,14 +26,7 @@ public class GradeService {
     private final SubjectRepository subjectRepository;
     private final EntityMapper mapper;
 
-    /**
-     * Constructor injection of the three repositories and the mapper.
-     *
-     * @param gradeRepository   access to the {@code grades} table
-     * @param studentRepository used to resolve and validate the student
-     * @param subjectRepository used to resolve and validate the subject
-     * @param mapper            entity to DTO conversion
-     */
+    // Constructor injection of the three repositories and the mapper
     public GradeService(GradeRepository gradeRepository,
                         StudentRepository studentRepository,
                         SubjectRepository subjectRepository,
@@ -51,24 +37,14 @@ public class GradeService {
         this.mapper = mapper;
     }
 
-    /**
-     * Lists every grade in the system, newest exam first.
-     *
-     * @return all grades as API representations
-     */
+    // Lists every grade in the system, newest exam first
     public List<GradeResponse> findAll() {
         return gradeRepository.findAllDetailed().stream()
                 .map(mapper::toGradeResponse)
                 .toList();
     }
 
-    /**
-     * Loads one grade.
-     *
-     * @param id identifier of the grade
-     * @return the grade as an API representation
-     * @throws ResourceNotFoundException when no grade has that id
-     */
+    // Loads one grade
     public GradeResponse findById(Long id) {
         return gradeRepository.findDetailedById(id).stream()
                 .findFirst()
@@ -76,14 +52,7 @@ public class GradeService {
                 .orElseThrow(() -> new ResourceNotFoundException("Grade", id));
     }
 
-    /**
-     * Lists the grades of one student. Consumed by the reports service to
-     * compute averages, and by the student detail page of the UI.
-     *
-     * @param studentId identifier of the student
-     * @return that student's grades
-     * @throws ResourceNotFoundException when no student has that id
-     */
+    // Lists the grades of one student
     public List<GradeResponse> findByStudent(Long studentId) {
         if (!studentRepository.existsById(studentId)) {
             throw new ResourceNotFoundException("Student", studentId);
@@ -93,13 +62,7 @@ public class GradeService {
                 .toList();
     }
 
-    /**
-     * Lists the grades recorded for one subject.
-     *
-     * @param subjectId identifier of the subject
-     * @return that subject's grades
-     * @throws ResourceNotFoundException when no subject has that id
-     */
+    // Lists the grades recorded for one subject
     public List<GradeResponse> findBySubject(Long subjectId) {
         if (!subjectRepository.existsById(subjectId)) {
             throw new ResourceNotFoundException("Subject", subjectId);
@@ -109,18 +72,9 @@ public class GradeService {
                 .toList();
     }
 
-    /**
-     * Awards a grade to a student for a subject.
-     *
-     * <p>Both identifiers are resolved first, so a payload pointing at a
-     * missing student or subject fails with 404 rather than with a foreign key
-     * error from PostgreSQL.</p>
-     *
-     * @param request validated payload
-     * @return the stored grade, with its generated identifier
-     * @throws ResourceNotFoundException  when the student or the subject is unknown
-     * @throws DuplicateResourceException when that pair already has a grade
-     */
+    // Awards a grade to a student for a subject.
+    // Both ids are resolved first, so a bad payload fails with 404 instead of a
+    // foreign key error from PostgreSQL.
     @Transactional
     public GradeResponse create(GradeRequest request) {
         Student student = studentRepository.findById(request.studentId())
@@ -138,16 +92,8 @@ public class GradeService {
         return mapper.toGradeResponse(saved);
     }
 
-    /**
-     * Replaces an existing grade, allowing the student or the subject to be
-     * corrected as well as the mark itself.
-     *
-     * @param id      identifier of the grade to update
-     * @param request validated payload
-     * @return the updated grade
-     * @throws ResourceNotFoundException  when the grade, student or subject is unknown
-     * @throws DuplicateResourceException when the new pair clashes with another grade
-     */
+    // Replaces an existing grade, allowing the student or the subject to be corrected as
+    // well as the mark itself
     @Transactional
     public GradeResponse update(Long id, GradeRequest request) {
         Grade grade = gradeRepository.findById(id)
@@ -172,12 +118,7 @@ public class GradeService {
         return mapper.toGradeResponse(gradeRepository.save(grade));
     }
 
-    /**
-     * Deletes one grade.
-     *
-     * @param id identifier of the grade to delete
-     * @throws ResourceNotFoundException when no grade has that id
-     */
+    // Deletes one grade
     @Transactional
     public void delete(Long id) {
         Grade grade = gradeRepository.findById(id)

@@ -6,13 +6,7 @@ import SubjectsPage from './pages/subjects/SubjectsPage.jsx'
 import GradesPage from './pages/grades/GradesPage.jsx'
 import ReportsPage from './pages/reports/ReportsPage.jsx'
 
-/**
- * Route table of the whole front end.
- *
- * The students, subjects and grades branches belong to the grades service and
- * are complete. The reports branch is a placeholder waiting for the reports
- * service pages.
- */
+// Route table of the whole front end
 export default function App () {
   return (
     <Layout>

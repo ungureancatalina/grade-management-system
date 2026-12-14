@@ -31,10 +31,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * Unit tests for {@link StudentService}, with both repositories mocked so no
- * database is involved and only the business rules are exercised.
- */
+// Unit tests for StudentService, with both repositories mocked so no database is involved
+// and only the business rules are exercised
 @ExtendWith(MockitoExtension.class)
 @DisplayName("StudentService")
 class StudentServiceTest {
@@ -45,7 +43,7 @@ class StudentServiceTest {
     @Mock
     private GradeRepository gradeRepository;
 
-    /** The real mapper is used, it has no dependencies of its own. */
+    // The real mapper is used, it has no dependencies of its own
     @Spy
     private EntityMapper mapper = new EntityMapper();
 

@@ -31,9 +31,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * Unit tests for {@link SubjectService} with mocked repositories.
- */
+// Unit tests for SubjectService with mocked repositories
 @ExtendWith(MockitoExtension.class)
 @DisplayName("SubjectService")
 class SubjectServiceTest {

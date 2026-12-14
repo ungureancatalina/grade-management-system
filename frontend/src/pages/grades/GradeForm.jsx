@@ -3,22 +3,12 @@ import Field from '../../components/Field.jsx'
 import Modal from '../../components/Modal.jsx'
 import StatusMessage from '../../components/StatusMessage.jsx'
 
-/**
- * Returns today as yyyy-MM-dd, the format the date input and the backend use.
- *
- * @returns {string} today's date
- */
+// Returns today as yyyy-MM-dd, the format the date input and the backend use
 function today () {
   return new Date().toISOString().slice(0, 10)
 }
 
-/**
- * Create and edit form for a grade.
- *
- * @param {{grade?: object, students: Array, subjects: Array, onSubmit: Function, onClose: Function}} props
- *   grade to edit, the two lists feeding the dropdowns, and the callbacks
- * @returns {JSX.Element} the form inside a dialog
- */
+// Create and edit form for a grade
 export default function GradeForm ({ grade, students, subjects, onSubmit, onClose }) {
   const [values, setValues] = useState(grade
     ? {
@@ -39,23 +29,14 @@ export default function GradeForm ({ grade, students, subjects, onSubmit, onClos
   const [failure, setFailure] = useState('')
   const [saving, setSaving] = useState(false)
 
-  /**
-   * Keeps one field of the form in state.
-   *
-   * @param {string} name field name
-   * @returns {Function} the change handler for that input
-   */
+  // Keeps one field of the form in state
   const change = (name) => (event) => {
     const raw = event.target.value
     const numeric = ['studentId', 'subjectId', 'value'].includes(name)
     setValues((current) => ({ ...current, [name]: numeric ? Number(raw) : raw }))
   }
 
-  /**
-   * Mirrors the backend validation rules in the browser.
-   *
-   * @returns {boolean} true when the form may be submitted
-   */
+  // Mirrors the backend validation rules in the browser
   const validate = () => {
     const found = {}
     if (!values.studentId) {
@@ -76,11 +57,7 @@ export default function GradeForm ({ grade, students, subjects, onSubmit, onClos
     return Object.keys(found).length === 0
   }
 
-  /**
-   * Validates and sends the form.
-   *
-   * @param {import('react').FormEvent} event the submit event
-   */
+  // Validates and sends the form
   const submit = async (event) => {
     event.preventDefault()
     if (!validate()) {

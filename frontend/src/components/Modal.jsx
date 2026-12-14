@@ -1,14 +1,6 @@
 import { useEffect } from 'react'
 
-/**
- * Centred dialog used by every create and edit form.
- *
- * Closes on Escape and when the backdrop is clicked, so the forms themselves do
- * not have to deal with any of that.
- *
- * @param {{title: string, onClose: Function, children: import('react').ReactNode}} props
- * @returns {JSX.Element} the dialog
- */
+// Centred dialog used by every create and edit form
 export default function Modal ({ title, onClose, children }) {
   useEffect(() => {
     const onKeyDown = (event) => {

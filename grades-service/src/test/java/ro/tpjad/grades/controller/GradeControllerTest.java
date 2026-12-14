@@ -25,9 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Web layer tests for {@link GradeController}.
- */
+// Web layer tests for GradeController
 @WebMvcTest(GradeController.class)
 @DisplayName("GradeController")
 class GradeControllerTest {
@@ -138,15 +136,7 @@ class GradeControllerTest {
                 .andExpect(status().isConflict());
     }
 
-    /**
-     * Builds a grade payload by hand so that null fields can be sent too.
-     *
-     * @param studentId student identifier, may be {@code null}
-     * @param subjectId subject identifier
-     * @param value     the mark
-     * @param examDate  day of the exam
-     * @return the JSON body to post
-     */
+    // Builds a grade payload by hand so that null fields can be sent too
     private String payload(Long studentId, Long subjectId, Integer value, LocalDate examDate)
             throws Exception {
         ObjectMapper writer = new ObjectMapper().registerModule(new JavaTimeModule());

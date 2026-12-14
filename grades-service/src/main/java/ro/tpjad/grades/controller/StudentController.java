@@ -27,14 +27,7 @@ import ro.tpjad.grades.service.StudentService;
 import java.net.URI;
 import java.util.List;
 
-/**
- * REST endpoints for students, published under {@code /api/students}.
- *
- * <p>Each method is a thin adapter: it validates the payload through
- * {@code @Valid}, calls the service and wraps the result in the right HTTP
- * status. Swagger reads the annotations below to build the documentation page
- * served at {@code /swagger-ui.html}.</p>
- */
+// REST endpoints for students, published under /api/students
 @RestController
 @RequestMapping("/api/students")
 @Tag(name = "Students", description = "Create, read, update, delete and search students")
@@ -43,24 +36,13 @@ public class StudentController {
     private final StudentService studentService;
     private final GradeService gradeService;
 
-    /**
-     * Constructor injection of the two services this controller delegates to.
-     *
-     * @param studentService student business rules
-     * @param gradeService   used for the nested grades endpoint
-     */
+    // Constructor injection of the two services this controller delegates to
     public StudentController(StudentService studentService, GradeService gradeService) {
         this.studentService = studentService;
         this.gradeService = gradeService;
     }
 
-    /**
-     * Lists students, optionally filtered by name or by year of study.
-     *
-     * @param name      optional fragment of the first or last name
-     * @param studyYear optional year of study
-     * @return HTTP 200 with the matching students
-     */
+    // Lists students, optionally filtered by name or by year of study
     @GetMapping
     @Operation(summary = "List students",
             description = "Returns every student. Pass name to search, or studyYear to filter by year.")
@@ -80,12 +62,7 @@ public class StudentController {
         return studentService.findAll();
     }
 
-    /**
-     * Loads one student by identifier.
-     *
-     * @param id identifier taken from the path
-     * @return HTTP 200 with the student
-     */
+    // Loads one student by identifier
     @GetMapping("/{id}")
     @Operation(summary = "Get one student")
     @ApiResponses({
@@ -96,13 +73,7 @@ public class StudentController {
         return studentService.findById(id);
     }
 
-    /**
-     * Lists the grades of one student. Kept on this controller because it reads
-     * naturally as a sub resource of a student.
-     *
-     * @param id identifier of the student
-     * @return HTTP 200 with that student's grades
-     */
+    // Lists the grades of one student
     @GetMapping("/{id}/grades")
     @Operation(summary = "List the grades of one student",
             description = "Used by the student detail page and by the reports service")
@@ -114,12 +85,7 @@ public class StudentController {
         return gradeService.findByStudent(id);
     }
 
-    /**
-     * Creates a student.
-     *
-     * @param request validated payload
-     * @return HTTP 201 with the stored student and a Location header
-     */
+    // Creates a student
     @PostMapping
     @Operation(summary = "Create a student")
     @ApiResponses({
@@ -134,13 +100,7 @@ public class StudentController {
                 .body(created);
     }
 
-    /**
-     * Updates a student.
-     *
-     * @param id      identifier of the student to update
-     * @param request validated payload
-     * @return HTTP 200 with the updated student
-     */
+    // Updates a student
     @PutMapping("/{id}")
     @Operation(summary = "Update a student")
     @ApiResponses({
@@ -154,12 +114,7 @@ public class StudentController {
         return studentService.update(id, request);
     }
 
-    /**
-     * Deletes a student and their grades.
-     *
-     * @param id identifier of the student to delete
-     * @return HTTP 204 with no body
-     */
+    // Deletes a student and their grades
     @DeleteMapping("/{id}")
     @Operation(summary = "Delete a student", description = "Also deletes every grade of that student")
     @ApiResponses({

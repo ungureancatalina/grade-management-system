@@ -1,13 +1,9 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-/**
- * Vite configuration.
- *
- * Every call the application makes starts with /api, and the dev server proxies
- * that prefix to the API gateway on port 8080. The browser therefore always
- * talks to a single origin, exactly as it does in the Docker setup.
- */
+// Vite configuration.
+// The dev server proxies /api to the gateway, so in development the browser talks
+// to a single origin, exactly as it does behind nginx in Docker.
 export default defineConfig({
   plugins: [react()],
   server: {

@@ -7,20 +7,12 @@ import ro.tpjad.grades.entity.Grade;
 
 import java.util.List;
 
-/**
- * Spring Data JPA repository for {@link Grade}.
- *
- * <p>The listing queries use {@code join fetch} so that one single select
- * brings in the student and the subject too. Without it the mapper would
- * trigger one extra query per row, the classic N plus 1 problem.</p>
- */
+// Spring Data JPA repository for Grade.
+// The listing queries use join fetch, so one select brings the student and the
+// subject along too, instead of one extra query per row.
 public interface GradeRepository extends JpaRepository<Grade, Long> {
 
-    /**
-     * Loads every grade together with its parents, newest exam first.
-     *
-     * @return all grades, ready to be mapped without further queries
-     */
+    // Loads every grade together with its parents, newest exam first
     @Query("""
             select g from Grade g
             join fetch g.student
@@ -29,12 +21,7 @@ public interface GradeRepository extends JpaRepository<Grade, Long> {
             """)
     List<Grade> findAllDetailed();
 
-    /**
-     * Loads a single grade together with its parents.
-     *
-     * @param id identifier of the grade
-     * @return a one element list, or an empty one when the id is unknown
-     */
+    // Loads a single grade together with its parents
     @Query("""
             select g from Grade g
             join fetch g.student
@@ -43,12 +30,7 @@ public interface GradeRepository extends JpaRepository<Grade, Long> {
             """)
     List<Grade> findDetailedById(@Param("id") Long id);
 
-    /**
-     * Loads the grades of one student.
-     *
-     * @param studentId identifier of the student
-     * @return that student's grades, newest exam first
-     */
+    // Loads the grades of one student
     @Query("""
             select g from Grade g
             join fetch g.student
@@ -58,12 +40,7 @@ public interface GradeRepository extends JpaRepository<Grade, Long> {
             """)
     List<Grade> findByStudentIdDetailed(@Param("studentId") Long studentId);
 
-    /**
-     * Loads the grades recorded for one subject.
-     *
-     * @param subjectId identifier of the subject
-     * @return that subject's grades, newest exam first
-     */
+    // Loads the grades recorded for one subject
     @Query("""
             select g from Grade g
             join fetch g.student
@@ -73,40 +50,17 @@ public interface GradeRepository extends JpaRepository<Grade, Long> {
             """)
     List<Grade> findBySubjectIdDetailed(@Param("subjectId") Long subjectId);
 
-    /**
-     * Tells whether a student already has a mark for a subject, so that the
-     * service can refuse a second one instead of silently duplicating it.
-     *
-     * @param studentId identifier of the student
-     * @param subjectId identifier of the subject
-     * @return {@code true} when such a grade exists
-     */
+    // Tells whether a student already has a mark for a subject, so that the service can
+    // refuse a second one instead of silently duplicating it
     boolean existsByStudentIdAndSubjectId(Long studentId, Long subjectId);
 
-    /**
-     * Same check as above, ignoring one grade; used when updating an existing
-     * row so that the row being edited does not clash with itself.
-     *
-     * @param studentId identifier of the student
-     * @param subjectId identifier of the subject
-     * @param excludedId grade that must be left out of the check
-     * @return {@code true} when another grade already covers that pair
-     */
+    // Same check as above, ignoring one grade; used when updating an existing row so that
+    // the row being edited does not clash with itself
     boolean existsByStudentIdAndSubjectIdAndIdNot(Long studentId, Long subjectId, Long excludedId);
 
-    /**
-     * Counts the grades attached to a student, used before deleting them.
-     *
-     * @param studentId identifier of the student
-     * @return number of grades on record
-     */
+    // Counts the grades attached to a student, used before deleting them
     long countByStudentId(Long studentId);
 
-    /**
-     * Counts the grades attached to a subject.
-     *
-     * @param subjectId identifier of the subject
-     * @return number of grades on record
-     */
+    // Counts the grades attached to a subject
     long countBySubjectId(Long subjectId);
 }

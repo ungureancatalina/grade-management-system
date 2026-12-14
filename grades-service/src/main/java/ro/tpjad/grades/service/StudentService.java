@@ -14,12 +14,7 @@ import ro.tpjad.grades.repository.StudentRepository;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * Business rules around students.
- *
- * <p>The controller delegates everything here, so the rules can be unit tested
- * with mocked repositories and no Spring context at all.</p>
- */
+// Business rules around students
 @Service
 @Transactional(readOnly = true)
 public class StudentService {
@@ -28,13 +23,7 @@ public class StudentService {
     private final GradeRepository gradeRepository;
     private final EntityMapper mapper;
 
-    /**
-     * Constructor injection, which is what makes the Mockito tests possible.
-     *
-     * @param studentRepository access to the {@code students} table
-     * @param gradeRepository   used only to count the grades of a student
-     * @param mapper            entity to DTO conversion
-     */
+    // Constructor injection, which is what makes the Mockito tests possible
     public StudentService(StudentRepository studentRepository,
                           GradeRepository gradeRepository,
                           EntityMapper mapper) {
@@ -43,11 +32,7 @@ public class StudentService {
         this.mapper = mapper;
     }
 
-    /**
-     * Lists every student, sorted by family name then given name.
-     *
-     * @return all students as API representations
-     */
+    // Lists every student, sorted by family name then given name
     public List<StudentResponse> findAll() {
         return studentRepository.findAll().stream()
                 .sorted(Comparator.comparing(Student::getLastName)
@@ -56,26 +41,14 @@ public class StudentService {
                 .toList();
     }
 
-    /**
-     * Loads one student.
-     *
-     * @param id identifier of the student
-     * @return the student as an API representation
-     * @throws ResourceNotFoundException when no student has that id
-     */
+    // Loads one student
     public StudentResponse findById(Long id) {
         Student student = studentRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Student", id));
         return withGradeCount(student);
     }
 
-    /**
-     * Searches students by a fragment of their first or last name. An empty or
-     * blank term is treated as no filter and returns the whole list.
-     *
-     * @param term fragment typed in the search box
-     * @return matching students as API representations
-     */
+    // Searches students by a fragment of their first or last name
     public List<StudentResponse> searchByName(String term) {
         if (term == null || term.isBlank()) {
             return findAll();
@@ -85,26 +58,15 @@ public class StudentService {
                 .toList();
     }
 
-    /**
-     * Lists the students of one year of study.
-     *
-     * @param studyYear year to filter on
-     * @return matching students as API representations
-     */
+    // Lists the students of one year of study
     public List<StudentResponse> findByStudyYear(Integer studyYear) {
         return studentRepository.findByStudyYearOrderByLastNameAsc(studyYear).stream()
                 .map(this::withGradeCount)
                 .toList();
     }
 
-    /**
-     * Creates a student after checking that neither the e-mail nor the
-     * registration number is already taken.
-     *
-     * @param request validated payload
-     * @return the stored student, with its generated identifier
-     * @throws DuplicateResourceException when e-mail or registration number exists
-     */
+    // Creates a student after checking that neither the e-mail nor the registration number
+    // is already taken
     @Transactional
     public StudentResponse create(StudentRequest request) {
         studentRepository.findByEmail(request.email()).ifPresent(existing -> {
@@ -125,16 +87,7 @@ public class StudentService {
         return mapper.toStudentResponse(saved, 0L);
     }
 
-    /**
-     * Updates every field of an existing student. The uniqueness checks ignore
-     * the student being edited, so saving a form without changes is allowed.
-     *
-     * @param id      identifier of the student to update
-     * @param request validated payload
-     * @return the updated student
-     * @throws ResourceNotFoundException  when no student has that id
-     * @throws DuplicateResourceException when the new e-mail or number belongs to someone else
-     */
+    // Updates every field of an existing student
     @Transactional
     public StudentResponse update(Long id, StudentRequest request) {
         Student student = studentRepository.findById(id)
@@ -165,13 +118,8 @@ public class StudentService {
         return withGradeCount(studentRepository.save(student));
     }
 
-    /**
-     * Deletes a student and, through the cascade on the entity, every grade
-     * that was awarded to them.
-     *
-     * @param id identifier of the student to delete
-     * @throws ResourceNotFoundException when no student has that id
-     */
+    // Deletes a student and, through the cascade on the entity, every grade that was
+    // awarded to them
     @Transactional
     public void delete(Long id) {
         Student student = studentRepository.findById(id)
@@ -179,12 +127,7 @@ public class StudentService {
         studentRepository.delete(student);
     }
 
-    /**
-     * Adds the number of grades to a student before mapping it.
-     *
-     * @param student entity to map
-     * @return the API representation including the grade count
-     */
+    // Adds the number of grades to a student before mapping it
     private StudentResponse withGradeCount(Student student) {
         return mapper.toStudentResponse(student, gradeRepository.countByStudentId(student.getId()));
     }
