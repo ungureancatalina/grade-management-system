@@ -1,0 +1,60 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # One entry point for the browser: /api/students, /api/subjects and
+          # /api/grades go to grades-service, /api/reports goes to reports-service
+          routes:
+            - id: grades-service-students
+              uri: ${APP_GRADES_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/students/**
+
+            - id: grades-service-subjects
+              uri: ${APP_GRADES_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/subjects/**
+
+            - id: grades-service-grades
+              uri: ${APP_GRADES_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/grades/**
+
+            - id: reports-service
+              uri: ${APP_REPORTS_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/reports/**
+
+          # Lets the React dev server on port 5173 call the gateway
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowedOrigins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
+                allowedMethods: [GET, POST, PUT, DELETE, OPTIONS]
+                allowedHeaders: "*"
+
+# TODO team member 3:
+#   - authentication, for example Spring Security with JWT
+#   - a rate limiting filter
+#   - one Swagger page aggregating both services
+#   - gateway tests with WebTestClient
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO
