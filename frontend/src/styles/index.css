@@ -117,14 +117,6 @@ h1, h2, h3 {
   padding: 30px 30px 56px;
 }
 
-.app-footer {
-  border-top: 1px solid var(--line);
-  padding: 20px 30px;
-  text-align: center;
-  color: var(--muted);
-  font-size: 13px;
-}
-
 /* ------------------------------------------------------- page head ------ */
 .page-head {
   display: flex;

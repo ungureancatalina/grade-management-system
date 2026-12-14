@@ -27,9 +27,6 @@ export default function Layout ({ children }) {
         </div>
       </header>
       <main className="app-main">{children}</main>
-      <footer className="app-footer">
-        TPJAD project &middot; React front end, Spring Boot services, PostgreSQL
-      </footer>
     </div>
   )
 }
