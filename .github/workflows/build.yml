@@ -1,0 +1,36 @@
+# Continuous integration: builds and tests both halves on every push.
+# TODO team member 3: extend this with the end to end test over docker compose.
+name: build
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: maven
+      - name: Build and test the three services
+        run: ./mvnw -B clean verify
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build the React bundle
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
