@@ -1,0 +1,73 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # One entry point for the browser: /api/students, /api/subjects and
+          # /api/grades go to grades-service, /api/reports to reports-service
+          # and /api/auth to auth-service
+          routes:
+            - id: grades-service-students
+              uri: ${APP_GRADES_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/students/**
+
+            - id: grades-service-subjects
+              uri: ${APP_GRADES_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/subjects/**
+
+            - id: grades-service-grades
+              uri: ${APP_GRADES_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/grades/**
+
+            - id: reports-service
+              uri: ${APP_REPORTS_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/reports/**
+
+            - id: auth-service
+              uri: ${APP_AUTH_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/auth/**
+
+          # Lets the React dev server on port 5173 call the gateway
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowedOrigins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
+                allowedMethods: [GET, POST, PUT, DELETE, OPTIONS]
+                allowedHeaders: "*"
+
+# TODO team member 3:
+#   - validate the token issued by auth-service on every route except the login
+#     itself, and check the role where it matters
+#   - a rate limiting filter
+#   - resilience per route: circuit breaker, retry, timeout and a fallback
+#     answer, so one service being down degrades the application instead of
+#     hanging it
+#   - cache the answers of /api/reports/** for a short while, since they are
+#     recomputed from scratch on every call
+#   - one Swagger page aggregating all four services
+#   - gateway tests with WebTestClient, and the end to end tests that drive the
+#     whole stack through docker compose
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO
