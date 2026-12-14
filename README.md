@@ -1,26 +1,49 @@
 # Grade Management System
 
 Distributed web application for managing students, subjects and grades.
-University project for **TPJAD** (Java Technologies for Distributed Applications),
-team G4, three members.
+University project for **TPJAD** (Java Technologies for Distributed
+Applications), team G4, three members.
+
+A faculty secretary opens one web page and can keep the whole record of a
+semester: who is enrolled, what they study, what marks they received, and how
+everybody is doing.
 
 ---
 
-## What the application does
+## Features
 
-A faculty secretary opens one web page and can:
+**Students**
+- add, edit and delete students
+- search by first or last name, filter by year of study
+- a detail page per student with all their marks, their average and the credits
+  they earned
 
-1. add, edit, delete and **search** students;
-2. add, edit and delete **subjects** (courses);
-3. **award grades** to students for subjects, one grade per student and subject;
-4. see every grade of a student, with their average, on the student page;
-5. read **reports**: averages weighted by credits, pass rates per subject and a
-   ranking of students.
+**Subjects**
+- add, edit and delete subjects, each with a code, a teacher, credits and a
+  semester
+- search by name, filter by semester
 
-Points 1 to 4 are served by `grades-service`, point 5 by `reports-service`.
-The browser never talks to either of them directly: everything goes through
-`api-gateway`, which is what makes this a distributed application rather than a
-single web app.
+**Grades**
+- award a mark from 1 to 10 to a student for a subject, with the exam date and
+  an optional note
+- one mark per student and subject, so an average always means something
+- filter the list by student or by subject
+- failing marks are shown in red everywhere
+
+**Reports** *(part 2)*
+- average per student, weighted by credits
+- ranking of students
+- statistics per subject: average, highest, lowest, pass rate
+- a histogram of the grade distribution and a chart of the ranking
+
+**Accounts** *(part 2 and 3)*
+- log in and log out
+- three roles: secretary, teacher, student, each seeing only what concerns them
+
+**Everywhere**
+- the data is validated twice, in the browser and on the server
+- every error comes back as a readable message, not a stack trace
+- the whole API is documented and testable in Swagger UI
 
 ---
 
@@ -33,31 +56,31 @@ single web app.
                  └────────────┬─────────────┘
                               │ /api/**  (HTTP)
                  ┌────────────▼─────────────┐
-                 │   api-gateway            │  Spring Cloud Gateway
-                 │   localhost:8080         │  single entry point
-                 └───────┬──────────┬───────┘
-         /api/students   │          │   /api/reports/**
-         /api/subjects   │          │
-         /api/grades     │          │
-            ┌────────────▼───┐  ┌───▼────────────────┐
-            │ grades-service │◄─┤  reports-service   │
-            │ localhost:8081 │  │  localhost:8082    │
-            │ owns the data  │  │  no database       │
-            └───────┬────────┘  └────────────────────┘
-                    │ JDBC
-            ┌───────▼────────┐
-            │  PostgreSQL    │
-            │  localhost:5432│
-            └────────────────┘
+                 │   api-gateway            │  single entry point
+                 │   localhost:8080         │  checks the login token
+                 └──┬──────────┬────────┬───┘
+      /api/students │          │        │ /api/auth/**
+      /api/subjects │          │        │
+      /api/grades   │          │ /api/reports/**
+        ┌───────────▼────┐ ┌───▼──────────────┐ ┌──────────────┐
+        │ grades-service │◄┤  reports-service │ │ auth-service │
+        │ localhost:8081 │ │  localhost:8082  │ │ localhost:8083│
+        │ owns the data  │ │  no database     │ │ users, roles │
+        └───────┬────────┘ └──────────────────┘ └──────┬───────┘
+                │ JDBC                                 │ JDBC
+            ┌───▼─────────────────────────────────────▼───┐
+            │                PostgreSQL                   │
+            │                localhost:5432               │
+            └─────────────────────────────────────────────┘
 ```
 
-Two things make the system genuinely distributed:
+Three things make the system genuinely distributed, rather than one web app:
 
-* the **browser to gateway** hop, and the gateway's routing to two separate
-  processes;
-* the **reports-service to grades-service** hop: reports-service has no database
-  at all, it asks grades-service for the raw grades over HTTP and computes
-  everything from the answer.
+1. the browser talks only to the **gateway**, which routes to the right service;
+2. **reports-service has no database of its own** — it asks grades-service for
+   the raw marks over HTTP and computes everything from the answer;
+3. **auth-service** issues the token, and the gateway checks it on every request
+   before it reaches any other service.
 
 ### Technologies
 
@@ -66,10 +89,10 @@ Two things make the system genuinely distributed:
 | Backend | Java 21, Spring Boot 3.5 |
 | Persistence | Spring Data JPA over Hibernate, Flyway migrations |
 | Database | PostgreSQL 16 |
-| Gateway | Spring Cloud Gateway (reactive) |
+| Gateway | Spring Cloud Gateway |
 | Service to service | HTTP, Spring `RestClient` |
 | Front end | React 19, React Router 7, Vite |
-| API docs | springdoc OpenAPI 3, Swagger UI |
+| API documentation | springdoc OpenAPI 3, Swagger UI |
 | Tests | JUnit 5, Mockito, MockMvc, H2 |
 | Packaging | Docker, docker compose, nginx |
 
@@ -94,246 +117,254 @@ JPA cascade and through `ON DELETE CASCADE` in the schema.
 
 ## How to run it
 
-### Everything at once, with Docker (recommended)
+### Everything at once, with Docker
 
 ```bash
 docker compose up --build
 ```
 
-Then open:
-
 | What | Address |
 |---|---|
 | Application | http://localhost:3000 |
-| Gateway | http://localhost:8080/api/students |
+| Gateway | http://localhost:8080 |
 | Swagger, grades | http://localhost:8081/swagger-ui.html |
 | Swagger, reports | http://localhost:8082/swagger-ui.html |
 | Database | `localhost:5432`, db `gradesdb`, user `grades`, password `grades` |
 
 The database starts with five students, five subjects and ten grades, inserted
-by the Flyway migration `V2__seed_demo_data.sql`. Delete that file if you want
-an empty database.
+by the Flyway migration `V2__seed_demo_data.sql`. Delete that file for an empty
+database. `docker compose down` stops everything, `-v` also wipes the data.
 
 **If a port is already taken on your machine**, copy `.env.example` to `.env`
-and change the value; `.env` is not committed, so everybody can have their own.
-On Catalina's machine Jenkins holds 8080, so her `.env` says `GATEWAY_PORT=8090`
-and the gateway is reachable at `http://localhost:8090` there. Inside the Docker
-network the gateway always listens on 8080, so the front end and the services
-are unaffected. For `npm run dev`, set the matching `VITE_API_TARGET` in
-`frontend/.env`.
-
-Stop everything with `docker compose down`, and add `-v` to wipe the database
-volume too.
+and change the value there; `.env` is not committed, so everybody can have their
+own. On Catalina's machine Jenkins holds 8080, so her `.env` says
+`GATEWAY_PORT=8090`. Inside Docker the gateway always listens on 8080, so
+nothing else is affected. For `npm run dev`, set the matching `VITE_API_TARGET`
+in `frontend/.env`.
 
 ### From the IDE, for development
 
-1. Start only the database:
-   ```bash
-   docker compose up -d postgres
-   ```
-2. Run the three Spring Boot applications, in this order:
-   `GradesServiceApplication`, `ReportsServiceApplication`, `ApiGatewayApplication`.
-3. Start the front end:
-   ```bash
-   cd frontend
-   npm install
-   npm run dev
-   ```
-   The UI is then on http://localhost:5173 and Vite forwards `/api` to the
-   gateway on 8080.
+```bash
+docker compose up -d postgres          # only the database
+```
 
-### Build and test from the command line
+Then run `GradesServiceApplication`, `ReportsServiceApplication` and
+`ApiGatewayApplication`, and:
 
-The Maven wrapper is committed, so **Maven does not need to be installed**:
+```bash
+cd frontend
+npm install
+npm run dev                            # http://localhost:5173
+```
+
+### Build and test
+
+The Maven wrapper is committed, so **Maven does not need to be installed** —
+only JDK 21 and Node 22.
 
 ```bash
 ./mvnw clean verify        # Linux, macOS, Git Bash
-mvnw.cmd clean verify      # Windows cmd or PowerShell
-```
-
-Only a JDK 21 and Node 22 are required.
-
----
-
-## Repository layout
-
-```
-grade-management-system/
-├── pom.xml                      parent, declares the three modules
-├── docker-compose.yml           postgres + 3 services + front end
-├── mvnw, mvnw.cmd, .mvn/        Maven wrapper
-│
-├── grades-service/              ← part 1, DONE
-│   └── src/main/java/ro/tpjad/grades/
-│       ├── entity/              Student, Subject, Grade
-│       ├── repository/          Spring Data JPA repositories
-│       ├── service/             business rules
-│       ├── controller/          REST endpoints
-│       ├── dto/                 request and response records
-│       ├── mapper/              entity to DTO conversion
-│       ├── exception/           404, 409, 400 handling
-│       └── config/              OpenAPI, CORS
-│   └── src/main/resources/db/migration/   Flyway SQL
-│   └── src/test/                64 tests
-│
-├── reports-service/             ← part 2, SKELETON
-│   └── src/main/java/ro/tpjad/reports/
-│       ├── client/              GradesClient, HTTP calls, ready
-│       ├── dto/                 GradeView, the shared contract
-│       ├── service/             EMPTY, to be written
-│       ├── controller/          only a ping endpoint
-│       └── config/              RestClient, OpenAPI, ready
-│
-├── api-gateway/                 ← part 3, SKELETON
-│   └── src/main/resources/application.yml   routes, working
-│
-├── frontend/
-│   └── src/
-│       ├── api/                 client.js, students.js, subjects.js, grades.js
-│       ├── components/          Layout, Modal, ConfirmDialog, Field, ...
-│       ├── hooks/               useAsyncList
-│       ├── pages/students/      DONE
-│       ├── pages/subjects/      DONE
-│       ├── pages/grades/        DONE
-│       └── pages/reports/       placeholder, part 2
-│
-├── docker/                      one Dockerfile per service + nginx.conf
-└── docs/                        documentation, part 3
+mvnw.cmd clean verify      # Windows
 ```
 
 ---
 
-## Work split between the three of us
+## The three parts
 
-Each part is roughly 1200 to 1400 lines. **Every person writes the tests for
-their own code**, so nobody waits on anybody else to prove their part works.
+The project is split into three parts, one per team member. Each person writes
+the tests for their own code.
 
-### Part 1 — skeleton, grades service and its screens — **Catalina** ✅ done
+### Part 1 — Catalina — **DONE**
 
-The scaffolding everyone else builds on, plus the first service end to end.
+The skeleton everybody else builds on, plus the first service end to end.
+`docker compose up --build` already brings the whole system up.
 
-* repository, Maven parent with the three modules, Maven wrapper, `.gitignore`;
-* **grades-service, complete**: `Student`, `Subject`, `Grade` entities, the three
-  JPA repositories, the three services with their business rules, three REST
-  controllers, request and response DTOs with Bean Validation, the global
-  exception handler, Swagger configuration, the Flyway schema plus demo data;
-* **React shell**: Vite setup, routing, layout, navigation, the shared HTTP
-  client and the reusable components (`Modal`, `ConfirmDialog`, `Field`,
-  `StatusMessage`, `EmptyState`, `GradeBadge`, `useAsyncList`);
-* **React screens for this service**: students list with search and year filter,
-  student detail page with their grades, subjects list with search and semester
-  filter, grades list with filters, and the create, edit, delete forms for all
-  three;
-* **Docker for everything**: a Dockerfile per service, the nginx config and
-  `docker-compose.yml` with PostgreSQL, so `docker compose up --build` already
-  brings the full system up;
-* **64 tests**: unit tests with Mockito for the three services, MockMvc tests
-  for the controllers, repository tests on H2.
+**Repository and build**
+- Maven parent with the three modules, committed Maven wrapper, `.gitignore`,
+  `.gitattributes`, GitHub Actions building both halves on every push.
 
-### Part 2 — reports service and its screens — *(member 2)*
+**grades-service, complete** — the module that owns the database
+- `Student`, `Subject` and `Grade` entities mapped with JPA and Hibernate.
+- Three Spring Data repositories, with `join fetch` queries so a page of grades
+  costs one query instead of one per row.
+- Business rules: unique e-mail, unique registration number, unique subject
+  code, one grade per student and subject.
+- REST controllers for students, subjects and grades.
+- Request and response records validated with Bean Validation.
+- A global exception handler returning 400, 404 and 409 in one JSON shape.
+- Flyway migrations for the schema and the demo data.
+- Swagger UI.
 
-The skeleton already boots, has Swagger, and `GradesClient` already performs the
-HTTP calls to grades-service. What is missing:
+**React front end** — the shell and the screens for this service
+- Vite setup, routing, layout, shared HTTP client.
+- Reusable components: `Modal`, `ConfirmDialog`, `Field`, `StatusMessage`,
+  `EmptyState`, `Avatar`, `StatCard`, `GradeBadge`, and the `useAsyncList` hook.
+- Students list with search, year filter and stat cards; student detail page;
+  subjects list with search and semester filter; grades list with filters; and
+  the create, edit and delete forms for all three.
+- One stylesheet of design tokens, so the pages of parts 2 and 3 need no new CSS.
 
-**Backend, in `reports-service`:**
-* `service/ReportService.java`, computing from the `List<GradeView>` the client
+**Docker**
+- A multi stage Dockerfile per service, healthchecks, startup ordering.
+- nginx serving the bundle and proxying `/api` to the gateway.
+- `docker-compose.yml` with PostgreSQL and overridable host ports.
+
+**Tests — 66, all passing**
+
+| Class | Tests |
+|---|---|
+| `StudentServiceTest` | 13 |
+| `SubjectServiceTest` | 10 |
+| `GradeServiceTest` | 15 |
+| `StudentControllerTest` | 10 |
+| `GradeControllerTest` | 8 |
+| `StudentRepositoryTest` | 7 |
+| context tests, one per module | 3 |
+
+---
+
+### Part 2 — member 2 — **TO DO**
+
+Two services: the reports, and the login as a microservice of its own.
+Both skeletons for reports already boot and are wired; auth-service is new.
+
+#### A. reports-service — the analytics
+
+The module starts, has Swagger, and `GradesClient` already performs the HTTP
+calls to grades-service. What is missing:
+
+**Backend**
+- `service/ReportService.java`, computing from the `List<GradeView>` the client
   returns:
-  * average per student, both simple and **weighted by credits**;
-  * statistics per subject: average, highest, lowest, pass rate, distribution of
-    marks;
-  * a ranking of students by weighted average;
-  * overall figures: number of students graded, global pass rate.
-* `dto/`: `StudentAverage`, `SubjectStatistics`, `RankingEntry`, `OverallReport`.
-* `controller/ReportController.java`:
-  * `GET /api/reports/students/{id}/average`
-  * `GET /api/reports/subjects/{id}/statistics`
-  * `GET /api/reports/ranking`
-  * `GET /api/reports/overview`
-* error handling for when grades-service is down: a `@RestControllerAdvice`
-  turning a failed call into HTTP 503 with a clear message.
-* Delete `controller/HealthController.java` once the real endpoints exist.
+  - average per student, simple and **weighted by credits**;
+  - ranking of students by weighted average;
+  - statistics per subject: average, highest, lowest, pass rate;
+  - the **distribution of marks**, how many students got each value from 1 to 10;
+  - overall figures: students graded, global pass rate.
+- DTOs: `StudentAverage`, `SubjectStatistics`, `RankingEntry`,
+  `GradeDistribution`, `OverallReport`.
+- `controller/ReportController.java`:
+  - `GET /api/reports/students/{id}/average`
+  - `GET /api/reports/subjects/{id}/statistics`
+  - `GET /api/reports/subjects/{id}/distribution`
+  - `GET /api/reports/ranking`
+  - `GET /api/reports/overview`
+- A `@RestControllerAdvice` turning a failed call to grades-service into HTTP 503
+  with a clear message, so the UI can say the data source is down.
+- Delete `controller/HealthController.java` once the real endpoints exist.
 
-**Front end:**
-* `src/api/reports.js`, built like `students.js`;
-* replace `src/pages/reports/ReportsPage.jsx` with the real screens: a ranking
-  table, a per subject statistics panel and a student average lookup. Reuse
-  `useAsyncList`, `StatusMessage`, `EmptyState` and the `.table`, `.stat`,
-  `.toolbar` classes already in `styles/index.css`.
+**Front end**
+- `src/api/reports.js`, built like `students.js`.
+- Replace `src/pages/reports/ReportsPage.jsx` with the real screens:
+  - a ranking table, and a **bar chart of the ranking**;
+  - a per subject panel with the statistics and a **histogram of the grade
+    distribution**, the ten bars from 1 to 10;
+  - the overall figures in the stat cards that are already on the page.
+- Charts with [Recharts](https://recharts.org); reuse `useAsyncList`,
+  `StatusMessage`, `EmptyState` and the existing `.panel`, `.stat`, `.table`
+  classes, so no new CSS is needed.
 
-**Tests:** unit tests for the calculations with a mocked `GradesClient`
-(averages, weighted averages, pass rate, empty list, a student with no grades),
-plus MockMvc tests for the controller. Aim for the same coverage as part 1.
+#### B. auth-service — the login, as a new microservice
 
-### Part 3 — gateway, infrastructure and documentation — *(member 3)*
+A fourth Spring Boot module, `auth-service`, on port 8083. Build it like
+grades-service: same package layout, same error handling, its own Flyway
+migration and its own Swagger page.
 
-Routing already works; the rest of the gateway and the whole written
-documentation are here.
+**Backend**
+- Entity `User`: username, password hash, full name, role, enabled.
+- Role enum: `SECRETARY` (full access), `TEACHER` (reads, and grades their own
+  subjects), `STUDENT` (reads only their own marks).
+- Passwords hashed with **BCrypt**, never stored in clear.
+- Flyway migration creating the table plus one secretary account for the demo.
+- Endpoints:
+  - `POST /api/auth/login` — username and password in, a **JWT** out, with the
+    role and an expiry;
+  - `POST /api/auth/logout` — invalidates the token;
+  - `GET /api/auth/me` — who the current token belongs to;
+  - `POST /api/auth/users` — create an account, secretary only.
+- Its own `application.yml`, Dockerfile and entry in `docker-compose.yml`.
 
-**Gateway, in `api-gateway`:**
-* authentication: Spring Security with JWT, a `/api/auth/login` route and roles
-  (secretary can write, teacher can read);
-* a rate limiting filter;
-* one Swagger page aggregating both services, so the examiner opens a single URL;
-* a global error handler, so a service that is down produces clean JSON instead
-  of a Netty stack trace;
-* request logging with a correlation id forwarded to both services;
-* routing tests with `WebTestClient` against stub backends.
+**Front end**
+- `src/api/auth.js` and an auth context holding the token and the current user.
+- A login page in the style of the rest of the application.
+- The token attached to every request in `src/api/client.js`; a 401 answer sends
+  the user back to the login page.
+- A logout button in the header, with the name of the signed in user.
+- The nav and the action buttons hidden according to the role, for example a
+  student does not see the delete buttons.
 
-**Infrastructure:**
-* GitHub Actions in `.github/workflows/`: `mvnw verify` plus `npm run build` on
-  every push;
-* an end-to-end test that runs against `docker compose`, covering the full path
-  browser → gateway → service → database.
+**Tests**
+- Unit tests for the calculations with a mocked `GradesClient`: averages,
+  weighted averages, pass rate, distribution, empty list, a student with no
+  grades.
+- Unit tests for the authentication: correct password, wrong password, unknown
+  user, expired token.
+- MockMvc tests for both controllers.
 
-**Documentation, in `docs/`** — this is the part the course grades hardest:
-* architecture, with the diagrams;
-* inputs and outputs of every endpoint;
-* **description of the implementation down to each method**, as the course
-  requires;
-* directory structure and the role of each file;
-* significant screenshots of the running application;
-* the test suite and its results;
-* **who did what**, precisely;
-* written in the style of the application chapter of a bachelor thesis.
+---
+
+### Part 3 — member 3 — **TO DO**
+
+The gateway, the infrastructure and the written documentation.
+Routing already works; the rest is here.
+
+**api-gateway**
+- **Enforce the login**: validate the JWT issued by auth-service on every route,
+  reject anything without a valid token with 401, and check the role for the
+  routes that need one. This is the piece that makes the login real, because the
+  gateway is the only door into the system.
+- Route `/api/auth/**` to auth-service, leaving login itself public.
+- A rate limiting filter.
+- One Swagger page aggregating all three services, so the examiner opens a
+  single URL.
+- A global error handler, so a service that is down produces clean JSON instead
+  of a Netty stack trace.
+- Request logging with a correlation id forwarded to the services.
+- Routing tests with `WebTestClient` against stub backends.
+
+**Infrastructure**
+- Extend the GitHub Actions workflow with an end to end test running against
+  `docker compose`, covering browser → gateway → service → database.
+
+**Documentation, in `docs/`** — what the course grades hardest
+- architecture, with the diagrams;
+- the inputs and the explanation of the outputs;
+- **the description of the implementation down to each method**;
+- the directory structure and the role of each file;
+- significant screenshots of the running application;
+- the test suite and its results;
+- precisely who did what;
+- written in the style of the application chapter of a bachelor thesis.
+
+Every class and method in the code already carries a Javadoc comment, so the
+method descriptions can be written from those rather than from scratch.
 
 ### Order of work
 
-Parts 2 and 3 are independent of each other and both start from what part 1
-already produced, so they can be written at the same time. Nobody is blocked:
-`docker compose up --build` works today.
+Parts 2 and 3 both start from what part 1 produced and can be written at the
+same time. The one thing to agree on early is the **shape of the token**, since
+part 2 issues it and part 3 checks it.
 
 ---
 
 ## API reference
 
-Full, live documentation: `http://localhost:8081/swagger-ui.html`.
-
-### Students — `/api/students`
+Live documentation: `http://localhost:8081/swagger-ui.html`.
 
 | Method | Path | What it does |
 |---|---|---|
-| GET | `/api/students` | list; `?name=pop` searches, `?studyYear=2` filters |
+| GET | `/api/students` | list; `?name=` searches, `?studyYear=` filters |
 | GET | `/api/students/{id}` | one student |
 | GET | `/api/students/{id}/grades` | that student's grades |
 | POST | `/api/students` | create, 201 |
 | PUT | `/api/students/{id}` | update |
-| DELETE | `/api/students/{id}` | delete, with their grades, 204 |
-
-### Subjects — `/api/subjects`
-
-| Method | Path | What it does |
-|---|---|---|
-| GET | `/api/subjects` | list; `?name=data` searches, `?semester=1` filters |
+| DELETE | `/api/students/{id}` | delete with their grades, 204 |
+| GET | `/api/subjects` | list; `?name=` searches, `?semester=` filters |
 | GET | `/api/subjects/{id}` | one subject |
 | GET | `/api/subjects/{id}/grades` | that subject's grades |
 | POST | `/api/subjects` | create, 201 |
 | PUT | `/api/subjects/{id}` | update |
-| DELETE | `/api/subjects/{id}` | delete, with its grades, 204 |
-
-### Grades — `/api/grades`
-
-| Method | Path | What it does |
-|---|---|---|
+| DELETE | `/api/subjects/{id}` | delete with its grades, 204 |
 | GET | `/api/grades` | list; `?studentId=` or `?subjectId=` narrows it |
 | GET | `/api/grades/{id}` | one grade |
 | POST | `/api/grades` | award, 201 |
@@ -346,10 +377,11 @@ Full, live documentation: `http://localhost:8081/swagger-ui.html`.
 |---|---|
 | 400 | the payload failed validation; the body lists the rejected fields |
 | 404 | the student, subject or grade does not exist |
-| 409 | duplicate e-mail, registration number, subject code, or a second grade for the same student and subject |
+| 409 | duplicate e-mail, registration number or subject code, or a second grade for the same student and subject |
+| 401 | *(part 2 and 3)* missing or invalid login token |
 | 503 | *(part 2)* reports-service could not reach grades-service |
 
-Every error has the same JSON shape:
+Every error has the same shape:
 
 ```json
 {
@@ -362,59 +394,14 @@ Every error has the same JSON shape:
 }
 ```
 
-### Example
-
-```bash
-# add a student
-curl -X POST http://localhost:8080/api/students \
-  -H "Content-Type: application/json" \
-  -d '{"firstName":"Ana","lastName":"Pop","email":"ana.pop@student.ro",
-       "registrationNumber":"SDI2026099","studyYear":1}'
-
-# search
-curl "http://localhost:8080/api/students?name=pop"
-
-# award a grade
-curl -X POST http://localhost:8080/api/grades \
-  -H "Content-Type: application/json" \
-  -d '{"studentId":1,"subjectId":1,"value":9,"examDate":"2026-02-05"}'
-```
-
----
-
-## Tests
-
-```bash
-./mvnw test
-```
-
-Current state, all green:
-
-| Test class | Tests | What it proves |
-|---|---|---|
-| `StudentServiceTest` | 13 | sorting, search, duplicate e-mail and registration number, normalisation, delete |
-| `SubjectServiceTest` | 10 | sorting, duplicate code, update, search, delete |
-| `GradeServiceTest` | 15 | one grade per student and subject, unknown parents, flattening, pass or fail |
-| `StudentControllerTest` | 10 | routing, JSON shape, validation errors, 404, 409, 201, 204 |
-| `GradeControllerTest` | 8 | filters, marks out of range, future exam date, 409 |
-| `StudentRepositoryTest` | 7 | the JPQL queries on a real database, cascade delete |
-| `GradesServiceApplicationTests` | 1 | the context starts and the mappings match the schema |
-| `ReportsServiceApplicationTests` | 1 | the skeleton starts |
-| `ApiGatewayApplicationTests` | 1 | the routes parse |
-| **Total** | **66** | |
-
-Unit tests use Mockito, controller tests use MockMvc with mocked services, and
-repository tests run on an in-memory H2 database, so no container is needed for
-`./mvnw test`.
-
 ---
 
 ## Conventions
 
-* Java packages: `ro.tpjad.<module>`.
-* Every public class and method carries a Javadoc comment; the documentation in
+- Java packages: `ro.tpjad.<module>`.
+- Every public class and method carries a Javadoc comment; the documentation in
   `docs/` is written from those.
-* Commit messages: `<module>: what changed`, for example
+- Commit messages: `<module>: what changed`, for example
   `reports-service: add weighted average`.
-* One branch per part, `part2-reports` and `part3-gateway`, merged into `main`
-  through a pull request so everybody sees the others' code.
+- One branch per part, `catalina`, `part2-reports-auth` and `part3-gateway`,
+  merged into `main` through a pull request, so everybody sees the others' code.
