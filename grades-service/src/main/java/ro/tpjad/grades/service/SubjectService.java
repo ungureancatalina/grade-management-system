@@ -47,6 +47,14 @@ public class SubjectService {
         return withGradeCount(subject);
     }
 
+    // Lists the subjects one student has a grade in.
+    // A signed in student is shown these instead of the whole catalogue.
+    public List<SubjectResponse> findByStudent(Long studentId) {
+        return subjectRepository.findByStudentId(studentId).stream()
+                .map(this::withGradeCount)
+                .toList();
+    }
+
     // Searches subjects by a fragment of their name
     public List<SubjectResponse> searchByName(String term) {
         if (term == null || term.isBlank()) {

@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { studentsApi } from '../../api/students.js'
+import { useAuth } from '../../auth/AuthContext.jsx'
 import Avatar from '../../components/Avatar.jsx'
 import EmptyState from '../../components/EmptyState.jsx'
 import GradeBadge from '../../components/GradeBadge.jsx'
 import StatCard from '../../components/StatCard.jsx'
 import StatusMessage from '../../components/StatusMessage.jsx'
 
-// Detail page of one student with the list of their grades
+// Detail page of one student with the list of their grades.
+// A signed in student lands here on their own record, so the links back to the
+// list of everybody are left out for them.
 export default function StudentDetailPage () {
   const { id } = useParams()
+  const { isStudent } = useAuth()
   const [student, setStudent] = useState(null)
   const [grades, setGrades] = useState([])
   const [loading, setLoading] = useState(true)
@@ -63,7 +67,7 @@ export default function StudentDetailPage () {
     return (
       <section>
         <StatusMessage text={error} />
-        <Link className="link" to="/students">Back to the student list</Link>
+        {!isStudent && <Link className="link" to="/students">Back to the student list</Link>}
       </section>
     )
   }
@@ -80,7 +84,7 @@ export default function StudentDetailPage () {
             </p>
           </div>
         </div>
-        <Link className="button button--ghost" to="/students">Back</Link>
+        {!isStudent && <Link className="button button--ghost" to="/students">Back</Link>}
       </div>
 
       <div className="stat-row">
@@ -93,7 +97,10 @@ export default function StudentDetailPage () {
       <h3 className="section-title">Grades</h3>
 
       {grades.length === 0 && (
-        <EmptyState title="No grades yet" hint="Award one from the Grades page." />
+        <EmptyState
+          title="No grades yet"
+          hint={isStudent ? 'Nothing has been recorded for you yet.' : 'Award one from the Grades page.'}
+        />
       )}
 
       {grades.length > 0 && (

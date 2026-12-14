@@ -4,9 +4,9 @@ Distributed web application for managing students, subjects and grades.
 University project for **TPJAD** (Java Technologies for Distributed
 Applications), team G4, three members.
 
-A faculty secretary opens one web page and can keep the whole record of a
-semester: who is enrolled, what they study, what marks they received, and how
-everybody is doing.
+A teacher opens one web page and can keep the whole record of a semester: who
+is enrolled, what they study, what marks they received, and how everybody is
+doing. A student opens the same application and sees only their own record.
 
 ---
 
@@ -38,7 +38,10 @@ everybody is doing.
 
 **Accounts** *(part 2 and 3)*
 - log in and log out
-- three roles: secretary, teacher, student, each seeing only what concerns them
+- two roles. A **teacher** sees and changes everything, exactly as the
+  application works today. A **student** sees only their own record: their own
+  marks, only the subjects they have been graded on, and reports about
+  themselves, with nothing to add, edit or delete
 
 **Everywhere**
 - the data is validated twice, in the browser and on the server
@@ -204,19 +207,48 @@ The skeleton everybody else builds on, plus the first service end to end.
   the create, edit and delete forms for all three.
 - One stylesheet of design tokens, so the pages of parts 2 and 3 need no new CSS.
 
+**The database**
+- PostgreSQL 16, running as its own container, with the data kept in the named
+  volume `postgres-data`, so it survives `docker compose down`.
+- The schema is created by the Flyway migration `V1__create_schema.sql`, not by
+  Hibernate: `ddl-auto: validate` means Hibernate refuses to start if the tables
+  and the entities disagree, which catches a bad mapping immediately.
+- `V2__seed_demo_data.sql` loads five students, five subjects and ten grades, so
+  the application is never shown empty.
+- The connection is configured once, in
+  `grades-service/src/main/resources/application.yml`, and overridden in
+  `docker-compose.yml` with `SPRING_DATASOURCE_URL`, where the host is the name
+  of the database container rather than localhost.
+- Only grades-service holds a connection. reports-service has no datasource at
+  all; it reads the data over HTTP. That is what makes the system distributed
+  rather than one application with a database attached.
+
+**Prepared for both roles, before the login exists**
+- `src/auth/AuthContext.jsx` is the only place the front end learns who is using
+  it. It hands every page a role and, for a student, their id.
+- Every page already obeys that role: a student gets their own record as their
+  home page, only the subjects they have a grade in, only their own marks, no
+  filter by person, and no button that changes anything.
+- `src/api/auth.js` holds the three calls auth-service will answer, and the HTTP
+  client already attaches the token to every request once one is set.
+- `components/RoleSwitcher.jsx` stands in for the login page, so both sides can
+  be used and demonstrated today. It is marked for deletion in part 2.
+- `GET /api/students/{id}/subjects` was added for this: the subjects of one
+  student, rather than the whole catalogue.
+
 **Docker**
 - A multi stage Dockerfile per service, healthchecks, startup ordering.
 - nginx serving the bundle and proxying `/api` to the gateway.
 - `docker-compose.yml` with PostgreSQL and overridable host ports.
 
-**Tests — 66, all passing**
+**Tests — 70, all passing**
 
 | Class | Tests |
 |---|---|
 | `StudentServiceTest` | 13 |
-| `SubjectServiceTest` | 10 |
+| `SubjectServiceTest` | 12 |
 | `GradeServiceTest` | 15 |
-| `StudentControllerTest` | 10 |
+| `StudentControllerTest` | 12 |
 | `GradeControllerTest` | 8 |
 | `StudentRepositoryTest` | 7 |
 | context tests, one per module | 3 |
@@ -272,16 +304,18 @@ migration and its own Swagger page.
 
 **Backend**
 - Entity `User`: username, password hash, full name, role, enabled.
-- Role enum: `SECRETARY` (full access), `TEACHER` (reads, and grades their own
-  subjects), `STUDENT` (reads only their own marks).
+- Role enum with two values: `TEACHER`, who may read and change everything, and
+  `STUDENT`, who may only read their own record. The front end already behaves
+  this way, so nothing on the pages has to change.
 - Passwords hashed with **BCrypt**, never stored in clear.
-- Flyway migration creating the table plus one secretary account for the demo.
+- Flyway migration creating the table, one teacher account and one account
+  per seeded student, so the demo can show both sides.
 - Endpoints:
   - `POST /api/auth/login` — username and password in, a **JWT** out, with the
     role and an expiry;
   - `POST /api/auth/logout` — invalidates the token;
   - `GET /api/auth/me` — who the current token belongs to;
-  - `POST /api/auth/users` — create an account, secretary only.
+  - `POST /api/auth/users` — create an account, teacher only.
 - Its own `application.yml`, Dockerfile and entry in `docker-compose.yml`.
 
 **Front end**
@@ -357,6 +391,7 @@ Live documentation: `http://localhost:8081/swagger-ui.html`.
 | GET | `/api/students` | list; `?name=` searches, `?studyYear=` filters |
 | GET | `/api/students/{id}` | one student |
 | GET | `/api/students/{id}/grades` | that student's grades |
+| GET | `/api/students/{id}/subjects` | only the subjects that student has a grade in |
 | POST | `/api/students` | create, 201 |
 | PUT | `/api/students/{id}` | update |
 | DELETE | `/api/students/{id}` | delete with their grades, 204 |

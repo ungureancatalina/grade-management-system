@@ -25,6 +25,11 @@ export const studentsApi = {
     return http.get(`/students/${id}/grades`)
   },
 
+  // Loads the subjects this student has a grade in
+  subjects (id) {
+    return http.get(`/students/${id}/subjects`)
+  },
+
   // Creates a student
   create (payload) {
     return http.post('/students', payload)

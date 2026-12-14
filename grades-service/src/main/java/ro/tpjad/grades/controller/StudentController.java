@@ -21,8 +21,10 @@ import org.springframework.web.bind.annotation.RestController;
 import ro.tpjad.grades.dto.GradeResponse;
 import ro.tpjad.grades.dto.StudentRequest;
 import ro.tpjad.grades.dto.StudentResponse;
+import ro.tpjad.grades.dto.SubjectResponse;
 import ro.tpjad.grades.service.GradeService;
 import ro.tpjad.grades.service.StudentService;
+import ro.tpjad.grades.service.SubjectService;
 
 import java.net.URI;
 import java.util.List;
@@ -35,11 +37,15 @@ public class StudentController {
 
     private final StudentService studentService;
     private final GradeService gradeService;
+    private final SubjectService subjectService;
 
-    // Constructor injection of the two services this controller delegates to
-    public StudentController(StudentService studentService, GradeService gradeService) {
+    // Constructor injection of the services this controller delegates to
+    public StudentController(StudentService studentService,
+                             GradeService gradeService,
+                             SubjectService subjectService) {
         this.studentService = studentService;
         this.gradeService = gradeService;
+        this.subjectService = subjectService;
     }
 
     // Lists students, optionally filtered by name or by year of study
@@ -83,6 +89,20 @@ public class StudentController {
     })
     public List<GradeResponse> gradesOf(@PathVariable Long id) {
         return gradeService.findByStudent(id);
+    }
+
+    // Lists the subjects one student has a grade in
+    @GetMapping("/{id}/subjects")
+    @Operation(summary = "List the subjects of one student",
+            description = "Only the subjects this student has a grade in. "
+                    + "This is what a signed in student sees in place of the whole catalogue.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "List returned"),
+            @ApiResponse(responseCode = "404", description = "No student with that id")
+    })
+    public List<SubjectResponse> subjectsOf(@PathVariable Long id) {
+        studentService.findById(id);          // 404 instead of an empty list for an unknown student
+        return subjectService.findByStudent(id);
     }
 
     // Creates a student

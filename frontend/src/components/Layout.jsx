@@ -1,22 +1,47 @@
 import { NavLink } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext.jsx'
+import RoleSwitcher from './RoleSwitcher.jsx'
 
-// Application frame: header, navigation and the slot every page renders into
+// Application frame: header, navigation and the slot every page renders into.
+// The navigation differs by role, so a student is never offered a page that
+// lists other people.
 export default function Layout ({ children }) {
+  const { isStudent, studentId, user, signOut } = useAuth()
+  const roleLabel = isStudent ? 'Student' : 'Teacher'
+
   return (
     <div className="app">
       <header className="app-header">
         <div className="app-header__inner">
+          <div className="app-header__top">
           <div className="app-brand">
             <span className="app-brand__mark">GM</span>
             <div>
               <h1>Grade Management System</h1>
-              <p>Students, subjects and grades</p>
+              <p>{isStudent ? 'Your subjects and your grades' : 'Students, subjects and grades'}</p>
             </div>
           </div>
+
+          <div className="app-account">
+            <RoleSwitcher />
+            <div className="app-account__who">
+              <span className="app-account__name">{user?.displayName}</span>
+              {user?.displayName !== roleLabel && (
+                <span className="app-account__role">{roleLabel}</span>
+              )}
+            </div>
+            <button type="button" className="button button--small button--ghost" onClick={signOut}>
+              Log out
+            </button>
+          </div>
+          </div>
+
           <nav className="app-nav">
-            <NavLink to="/students">Students</NavLink>
-            <NavLink to="/subjects">Subjects</NavLink>
-            <NavLink to="/grades">Grades</NavLink>
+            {isStudent
+              ? <NavLink to={`/students/${studentId}`}>My record</NavLink>
+              : <NavLink to="/students">Students</NavLink>}
+            <NavLink to="/subjects">{isStudent ? 'My subjects' : 'Subjects'}</NavLink>
+            <NavLink to="/grades">{isStudent ? 'My grades' : 'Grades'}</NavLink>
             <NavLink to="/reports">Reports</NavLink>
           </nav>
         </div>

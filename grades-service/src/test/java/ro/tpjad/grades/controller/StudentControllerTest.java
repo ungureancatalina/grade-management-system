@@ -10,10 +10,12 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import ro.tpjad.grades.dto.StudentRequest;
 import ro.tpjad.grades.dto.StudentResponse;
+import ro.tpjad.grades.dto.SubjectResponse;
 import ro.tpjad.grades.exception.DuplicateResourceException;
 import ro.tpjad.grades.exception.ResourceNotFoundException;
 import ro.tpjad.grades.service.GradeService;
 import ro.tpjad.grades.service.StudentService;
+import ro.tpjad.grades.service.SubjectService;
 
 import java.util.List;
 
@@ -45,6 +47,9 @@ class StudentControllerTest {
 
     @MockitoBean
     private GradeService gradeService;
+
+    @MockitoBean
+    private SubjectService subjectService;
 
     private static StudentResponse sample() {
         return new StudentResponse(1L, "Andrei", "Popescu", "Andrei Popescu",
@@ -173,5 +178,27 @@ class StudentControllerTest {
                 .andExpect(status().isOk());
 
         verify(gradeService).findByStudent(1L);
+    }
+
+    @Test
+    @DisplayName("GET /api/students/{id}/subjects returns only that student's subjects")
+    void subjectsOfReturnsTheSubjectsOfOneStudent() throws Exception {
+        when(studentService.findById(1L)).thenReturn(sample());
+        when(subjectService.findByStudent(1L)).thenReturn(List.of(
+                new SubjectResponse(4L, "TPJAD", "Java Technologies", "Ioan Badarinza", 6, 1, 1L)));
+
+        mockMvc.perform(get("/api/students/1/subjects"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].code").value("TPJAD"));
+    }
+
+    @Test
+    @DisplayName("GET /api/students/{id}/subjects answers 404 for an unknown student")
+    void subjectsOfUnknownStudentIsNotFound() throws Exception {
+        when(studentService.findById(99L)).thenThrow(new ResourceNotFoundException("Student", 99L));
+
+        mockMvc.perform(get("/api/students/99/subjects"))
+                .andExpect(status().isNotFound());
     }
 }

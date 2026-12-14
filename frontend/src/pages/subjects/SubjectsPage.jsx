@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
+import { studentsApi } from '../../api/students.js'
 import { subjectsApi } from '../../api/subjects.js'
+import { useAuth } from '../../auth/AuthContext.jsx'
 import Avatar from '../../components/Avatar.jsx'
 import ConfirmDialog from '../../components/ConfirmDialog.jsx'
 import EmptyState from '../../components/EmptyState.jsx'
@@ -8,8 +10,10 @@ import StatusMessage from '../../components/StatusMessage.jsx'
 import { useAsyncList } from '../../hooks/useAsyncList.js'
 import SubjectForm from './SubjectForm.jsx'
 
-// Subject list with search, semester filter and the create, edit, delete flow
+// Subject list with search, semester filter and the create, edit, delete flow.
+// A student sees only the subjects they have a grade in, and cannot change any.
 export default function SubjectsPage () {
+  const { isStudent, studentId } = useAuth()
   const [search, setSearch] = useState('')
   const [semester, setSemester] = useState('')
   const [creating, setCreating] = useState(false)
@@ -23,10 +27,24 @@ export default function SubjectsPage () {
     [search, semester]
   )
 
-  const { items, loading, error, reload, setError } = useAsyncList(
-    () => subjectsApi.list(filters),
-    [filters.name, filters.semester]
+  const { items: loaded, loading, error, reload, setError } = useAsyncList(
+    () => (isStudent ? studentsApi.subjects(studentId) : subjectsApi.list(filters)),
+    [filters.name, filters.semester, isStudent, studentId]
   )
+
+  // The student endpoint returns the whole short list, so the search and the
+  // semester filter are applied here rather than by the server.
+  const items = useMemo(() => {
+    if (!isStudent) {
+      return loaded
+    }
+    return loaded.filter((subject) => {
+      const matchesName = !filters.name ||
+        subject.name.toLowerCase().includes(filters.name.toLowerCase())
+      const matchesSemester = !filters.semester || subject.semester === filters.semester
+      return matchesName && matchesSemester
+    })
+  }, [loaded, isStudent, filters.name, filters.semester])
 
   const totalCredits = items.reduce((sum, subject) => sum + subject.credits, 0)
   const totalGrades = items.reduce((sum, subject) => sum + subject.gradeCount, 0)
@@ -67,18 +85,24 @@ export default function SubjectsPage () {
     <section>
       <div className="page-head">
         <div>
-          <h2>Subjects</h2>
-          <p className="page-head__sub">The courses students can be graded on</p>
+          <h2>{isStudent ? 'My subjects' : 'Subjects'}</h2>
+          <p className="page-head__sub">
+            {isStudent
+              ? 'The courses you have been graded on'
+              : 'The courses students can be graded on'}
+          </p>
         </div>
-        <button type="button" className="button" onClick={() => setCreating(true)}>
-          Add subject
-        </button>
+        {!isStudent && (
+          <button type="button" className="button" onClick={() => setCreating(true)}>
+            Add subject
+          </button>
+        )}
       </div>
 
       <div className="stat-row">
         <StatCard label="Subjects" value={items.length} />
         <StatCard label="Total credits" value={totalCredits} />
-        <StatCard label="Grades recorded" value={totalGrades} />
+        {!isStudent && <StatCard label="Grades recorded" value={totalGrades} />}
         <StatCard
           label="Semester 1 / 2"
           value={`${items.filter((s) => s.semester === 1).length} / ${items.filter((s) => s.semester === 2).length}`}
@@ -107,7 +131,9 @@ export default function SubjectsPage () {
       {!loading && items.length === 0 && (
         <EmptyState
           title="No subjects found"
-          hint={search || semester ? 'Try clearing the filters.' : 'Add the first one with the button above.'}
+          hint={search || semester
+            ? 'Try clearing the filters.'
+            : (isStudent ? 'You have not been graded on anything yet.' : 'Add the first one with the button above.')}
         />
       )}
 
@@ -120,8 +146,8 @@ export default function SubjectsPage () {
                 <th>Code</th>
                 <th>Credits</th>
                 <th>Semester</th>
-                <th>Grades</th>
-                <th aria-label="Actions" />
+                {!isStudent && <th>Grades</th>}
+                {!isStudent && <th aria-label="Actions" />}
               </tr>
             </thead>
             <tbody>
@@ -139,7 +165,8 @@ export default function SubjectsPage () {
                   <td><span className="chip chip--code">{subject.code}</span></td>
                   <td className="table__num">{subject.credits}</td>
                   <td><span className="chip">Sem {subject.semester}</span></td>
-                  <td className="table__num">{subject.gradeCount}</td>
+                  {!isStudent && <td className="table__num">{subject.gradeCount}</td>}
+                  {!isStudent && (
                   <td className="table__actions">
                     <button type="button" className="button button--small button--ghost"
                             onClick={() => setEditing(subject)}>
@@ -150,6 +177,7 @@ export default function SubjectsPage () {
                       Delete
                     </button>
                   </td>
+                  )}
                 </tr>
               ))}
             </tbody>

@@ -95,6 +95,37 @@ h1, h2, h3 {
 .app-brand h1 { font-size: 18px; }
 .app-brand p { margin: 1px 0 0; color: var(--muted); font-size: 12.5px; }
 
+/* brand on the left, who is signed in on the right */
+.app-header__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.app-account { display: flex; align-items: center; gap: 14px; }
+
+.app-account__who { display: flex; flex-direction: column; line-height: 1.25; }
+.app-account__name { font-weight: 600; font-size: 14px; }
+.app-account__role {
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Temporary, together with RoleSwitcher.jsx: delete both when the real
+   login page arrives in part 2. */
+.role-switch { display: flex; align-items: center; gap: 8px; }
+.role-switch__label {
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.role-switch select { padding: 7px 14px; font-size: 13px; }
+
 .app-nav { display: flex; gap: 28px; margin-top: 18px; }
 
 .app-nav a {
@@ -296,7 +327,9 @@ input[type="date"], input[type="number"] { font-family: var(--mono); font-size: 
 /* ------------------------------------------------------ stat cards ------ */
 .stat-row {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  /* auto-fit, so a page that shows three cards instead of four still fills
+     the row rather than leaving a gap */
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 14px;
   margin-bottom: 24px;
 }
@@ -463,4 +496,6 @@ input[type="date"], input[type="number"] { font-family: var(--mono); font-size: 
   .form-row { flex-direction: column; gap: 0; }
   .panel { overflow-x: auto; }
   .app-nav { gap: 18px; }
+  .app-header__top { flex-direction: column; align-items: stretch; }
+  .app-account { flex-wrap: wrap; }
 }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { gradesApi } from '../../api/grades.js'
 import { studentsApi } from '../../api/students.js'
 import { subjectsApi } from '../../api/subjects.js'
+import { useAuth } from '../../auth/AuthContext.jsx'
 import Avatar from '../../components/Avatar.jsx'
 import ConfirmDialog from '../../components/ConfirmDialog.jsx'
 import EmptyState from '../../components/EmptyState.jsx'
@@ -11,8 +12,10 @@ import StatusMessage from '../../components/StatusMessage.jsx'
 import { useAsyncList } from '../../hooks/useAsyncList.js'
 import GradeForm from './GradeForm.jsx'
 
-// Grade list with filters by student and by subject, plus the create, edit and delete flow
+// Grade list with filters by student and by subject, plus the create, edit and delete flow.
+// A student sees only their own marks, with no filter by person and no actions.
 export default function GradesPage () {
+  const { isStudent, studentId: ownStudentId } = useAuth()
   const [studentId, setStudentId] = useState('')
   const [subjectId, setSubjectId] = useState('')
   const [students, setStudents] = useState([])
@@ -24,9 +27,9 @@ export default function GradesPage () {
   const [notice, setNotice] = useState('')
 
   const filters = useMemo(() => ({
-    studentId: studentId ? Number(studentId) : undefined,
+    studentId: isStudent ? ownStudentId : (studentId ? Number(studentId) : undefined),
     subjectId: subjectId ? Number(subjectId) : undefined
-  }), [studentId, subjectId])
+  }), [isStudent, ownStudentId, studentId, subjectId])
 
   const { items, loading, error, reload, setError } = useAsyncList(
     () => gradesApi.list(filters),
@@ -36,13 +39,19 @@ export default function GradesPage () {
   // The dropdowns are needed by both the filters and the form, so they are
   // loaded once when the page mounts.
   useEffect(() => {
+    if (isStudent) {
+      studentsApi.subjects(ownStudentId)
+        .then(setSubjects)
+        .catch((failure) => setError(failure.message))
+      return
+    }
     Promise.all([studentsApi.list(), subjectsApi.list()])
       .then(([loadedStudents, loadedSubjects]) => {
         setStudents(loadedStudents)
         setSubjects(loadedSubjects)
       })
       .catch((failure) => setError(failure.message))
-  }, [setError])
+  }, [isStudent, ownStudentId, setError])
 
   const average = items.length
     ? (items.reduce((sum, grade) => sum + grade.value, 0) / items.length).toFixed(2)
@@ -87,12 +96,16 @@ export default function GradesPage () {
     <section>
       <div className="page-head">
         <div>
-          <h2>Grades</h2>
-          <p className="page-head__sub">Marks awarded to students for subjects</p>
+          <h2>{isStudent ? 'My grades' : 'Grades'}</h2>
+          <p className="page-head__sub">
+            {isStudent ? 'Every mark you have received' : 'Marks awarded to students for subjects'}
+          </p>
         </div>
-        <button type="button" className="button" onClick={() => setCreating(true)} disabled={!canAward}>
-          Award a grade
-        </button>
+        {!isStudent && (
+          <button type="button" className="button" onClick={() => setCreating(true)} disabled={!canAward}>
+            Award a grade
+          </button>
+        )}
       </div>
 
       <div className="stat-row">
@@ -109,19 +122,21 @@ export default function GradesPage () {
       <StatusMessage text={error} onClose={() => setError('')} />
       <StatusMessage kind="success" text={notice} onClose={() => setNotice('')} />
 
-      {!canAward && (
+      {!isStudent && !canAward && (
         <StatusMessage
           text="Add at least one student and one subject before awarding grades."
         />
       )}
 
       <div className="toolbar">
-        <select value={studentId} onChange={(event) => setStudentId(event.target.value)}>
-          <option value="">All students</option>
-          {students.map((student) => (
-            <option key={student.id} value={student.id}>{student.fullName}</option>
-          ))}
-        </select>
+        {!isStudent && (
+          <select value={studentId} onChange={(event) => setStudentId(event.target.value)}>
+            <option value="">All students</option>
+            {students.map((student) => (
+              <option key={student.id} value={student.id}>{student.fullName}</option>
+            ))}
+          </select>
+        )}
         <select value={subjectId} onChange={(event) => setSubjectId(event.target.value)}>
           <option value="">All subjects</option>
           {subjects.map((subject) => (
@@ -135,7 +150,9 @@ export default function GradesPage () {
       {!loading && items.length === 0 && (
         <EmptyState
           title="No grades found"
-          hint={studentId || subjectId ? 'Try clearing the filters.' : 'Award the first one with the button above.'}
+          hint={studentId || subjectId
+            ? 'Try clearing the filters.'
+            : (isStudent ? 'You have not been graded yet.' : 'Award the first one with the button above.')}
         />
       )}
 
@@ -144,40 +161,46 @@ export default function GradesPage () {
           <table className="table">
             <thead>
               <tr>
-                <th>Student</th>
+                {!isStudent && <th>Student</th>}
                 <th>Subject</th>
+                {isStudent && <th>Credits</th>}
                 <th>Grade</th>
                 <th>Exam date</th>
                 <th>Observations</th>
-                <th aria-label="Actions" />
+                {!isStudent && <th aria-label="Actions" />}
               </tr>
             </thead>
             <tbody>
               {items.map((grade) => (
                 <tr key={grade.id}>
-                  <td>
-                    <div className="person">
-                      <Avatar name={grade.studentName} />
-                      <span className="person__name">{grade.studentName}</span>
-                    </div>
-                  </td>
+                  {!isStudent && (
+                    <td>
+                      <div className="person">
+                        <Avatar name={grade.studentName} />
+                        <span className="person__name">{grade.studentName}</span>
+                      </div>
+                    </td>
+                  )}
                   <td>
                     <span className="chip chip--code">{grade.subjectCode}</span>{' '}
                     {grade.subjectName}
                   </td>
+                  {isStudent && <td className="table__num">{grade.credits}</td>}
                   <td><GradeBadge value={grade.value} passing={grade.passing} /></td>
                   <td className="mono">{grade.examDate}</td>
                   <td className="muted">{grade.observations || '-'}</td>
-                  <td className="table__actions">
-                    <button type="button" className="button button--small button--ghost"
-                            onClick={() => setEditing(grade)}>
-                      Edit
-                    </button>
-                    <button type="button" className="button button--small button--danger"
-                            onClick={() => setDeleting(grade)}>
-                      Delete
-                    </button>
-                  </td>
+                  {!isStudent && (
+                    <td className="table__actions">
+                      <button type="button" className="button button--small button--ghost"
+                              onClick={() => setEditing(grade)}>
+                        Edit
+                      </button>
+                      <button type="button" className="button button--small button--danger"
+                              onClick={() => setDeleting(grade)}>
+                        Delete
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
               </tbody>

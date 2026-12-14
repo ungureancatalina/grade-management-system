@@ -183,4 +183,26 @@ class SubjectServiceTest {
 
         verify(subjectRepository).delete(tpjad);
     }
+
+    @Test
+    @DisplayName("findByStudent returns only the subjects that student has a grade in")
+    void findByStudentReturnsOnlyTheirSubjects() {
+        Subject tpjad = TestData.subject(4L, "TPJAD", "Java Technologies", "Ioan Badarinza", 6, 1);
+        when(subjectRepository.findByStudentId(1L)).thenReturn(List.of(tpjad));
+        when(gradeRepository.countBySubjectId(4L)).thenReturn(1L);
+
+        List<SubjectResponse> found = subjectService.findByStudent(1L);
+
+        assertThat(found).hasSize(1);
+        assertThat(found.get(0).code()).isEqualTo("TPJAD");
+        verify(subjectRepository, never()).findAll();
+    }
+
+    @Test
+    @DisplayName("findByStudent returns nothing for a student with no grades")
+    void findByStudentWithNoGradesReturnsEmpty() {
+        when(subjectRepository.findByStudentId(7L)).thenReturn(List.of());
+
+        assertThat(subjectService.findByStudent(7L)).isEmpty();
+    }
 }

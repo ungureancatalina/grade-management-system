@@ -4,6 +4,15 @@
 
 const BASE = '/api'
 
+// The login token, once auth-service issues one. AuthContext is what sets it;
+// every request then carries it, so no page has to think about authentication.
+let authToken = null
+
+// Stores the token used by the requests from now on, or clears it with null
+export function setAuthToken (token) {
+  authToken = token
+}
+
 // Turns a failed response into an Error with a readable message
 async function toError (response) {
   let message = `Request failed with status ${response.status}`
@@ -28,10 +37,12 @@ async function toError (response) {
 
 // Performs a request and parses the JSON answer
 async function request (path, options = {}) {
-  const response = await fetch(`${BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options
-  })
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) }
+  if (authToken) {
+    headers.Authorization = `Bearer ${authToken}`
+  }
+
+  const response = await fetch(`${BASE}${path}`, { ...options, headers })
 
   if (!response.ok) {
     throw await toError(response)
