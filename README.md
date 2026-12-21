@@ -30,18 +30,23 @@ doing. A student opens the same application and sees only their own record.
 - filter the list by student or by subject
 - failing marks are shown in red everywhere
 
-**Reports** *(part 2)*
-- average per student, weighted by credits
-- ranking of students
+**Reports**
+- simple and credit-weighted averages, credits earned and personal position
+- ranking of students and an overview of the class for teachers
 - statistics per subject: average, highest, lowest, pass rate
 - a histogram of the grade distribution and a chart of the ranking
 
-**Accounts** *(part 2 and 3)*
-- log in and log out
-- two roles. A **teacher** sees and changes everything, exactly as the
-  application works today. A **student** sees only their own record: their own
-  marks, only the subjects they have been graded on, and reports about
-  themselves, with nothing to add, edit or delete
+**Accounts**
+- sign in, refresh the page without losing the session, and log out
+- a **teacher** manages academic records, sees all reports and can create
+  accounts through the API
+- a **student** sees their own record, graded subjects, marks and personal
+  report in the browser, with nothing to add, edit or delete
+
+**Access today.** The auth and reports services enforce permissions on the
+server. The gateway still forwards academic requests without checking tokens.
+Direct calls to the students, subjects and grades APIs remain open until part 3.
+Use the demo on a trusted local machine.
 
 **Everywhere**
 - the data is validated twice, in the browser and on the server
@@ -60,13 +65,13 @@ doing. A student opens the same application and sees only their own record.
                                    │ /api/**  (HTTP)
                      ┌─────────────▼────────────┐
                      │        api-gateway       │  single entry point
-                     │      localhost:8080      │  checks the login token
+                     │      localhost:8080      │  routes API requests
                      └──┬────────┬────────┬─────┘
         /api/students   │        │        │   /api/auth/**
         /api/subjects   │        │        └──────────────────┐
         /api/grades     │        │ /api/reports/**           │
           ┌─────────────▼──┐  ┌──▼───────────────┐  ┌────────▼───────┐
-          │ grades-service │◄─┤  reports-service │  │  auth-service  │
+          │ grades-service │◄─┤  reports-service ├─►│  auth-service  │
           │ localhost:8081 │  │  localhost:8082  │  │ localhost:8083 │
           │  owns the data │  │   no database    │  │ accounts, roles│
           └────────┬───────┘  └──────────────────┘  └────────┬───────┘
@@ -81,15 +86,12 @@ doing. A student opens the same application and sees only their own record.
                         └────────────────────┘
 ```
 
-Four things make the system genuinely distributed, rather than one web app:
-
-1. the browser talks only to the **gateway**, which routes to the right service;
-2. **reports-service has no database of its own** — it asks grades-service for
-   the raw marks over HTTP and computes everything from the answer;
-3. **auth-service keeps its own database**, so an account and a mark never
-   share a schema, exactly as separate services should;
-4. **auth-service** issues the token, and the gateway checks it on every request
-   before it reaches any other service.
+1. The browser sends API calls through nginx or Vite to the **gateway**.
+2. **grades-service** owns the students, subjects and grades in `gradesdb`.
+3. **reports-service has no database**. It checks the current user with
+   auth-service and asks grades-service for the marks over HTTP.
+4. **auth-service** manages accounts and revoked tokens in `authdb`. It checks
+   the student id with grades-service when a teacher creates a student account.
 
 ### Technologies
 
@@ -100,9 +102,10 @@ Four things make the system genuinely distributed, rather than one web app:
 | Database | PostgreSQL 16 |
 | Gateway | Spring Cloud Gateway |
 | Service to service | HTTP, Spring `RestClient` |
-| Front end | React 19, React Router 7, Vite |
+| Accounts | Spring Security Crypto (BCrypt), JJWT (HS256) |
+| Front end | React 19, React Router 7, Vite, Recharts |
 | API documentation | springdoc OpenAPI 3, Swagger UI |
-| Tests | JUnit 5, Mockito, MockMvc, H2 |
+| Tests | JUnit 5, Mockito, MockMvc, H2, Playwright |
 | Packaging | Docker, docker compose, nginx |
 
 ### Data model
@@ -122,6 +125,10 @@ study_year               observations                semester
 Deleting a student or a subject deletes the attached grades, both through the
 JPA cascade and through `ON DELETE CASCADE` in the schema.
 
+The separate `authdb` holds `users` and `revoked_tokens`. A student account
+references the academic record by id. Deleting the academic record leaves
+the account in place and requests for that record return 404.
+
 ---
 
 ## How to run it
@@ -139,18 +146,36 @@ docker compose up --build
 | Swagger, grades | http://localhost:8081/swagger-ui.html |
 | Swagger, reports | http://localhost:8082/swagger-ui.html |
 | Swagger, auth | http://localhost:8083/swagger-ui.html |
-| Database | `localhost:5432`, db `gradesdb`, user `grades`, password `grades` |
+| PostgreSQL | `localhost:5432`, databases `gradesdb` and `authdb`, user `grades`, password `grades` |
 
-The database starts with five students, five subjects and ten grades, inserted
-by the Flyway migration `V2__seed_demo_data.sql`. Delete that file for an empty
-database. `docker compose down` stops everything, `-v` also wipes the data.
+Open the application and sign in with one of the local demo accounts below.
+Flyway loads the academic records with `V2__seed_demo_data.sql` and the accounts
+with `V1__create_users.sql`. Stop the stack with `docker compose down` to keep
+the data in the named volume.
 
-**If a port is already taken on your machine**, copy `.env.example` to `.env`
-and change the value there; `.env` is not committed, so everybody can have their
-own. On Catalina's machine Jenkins holds 8080, so her `.env` says
-`GATEWAY_PORT=8090`. Inside Docker the gateway always listens on 8080, so
-nothing else is affected. For `npm run dev`, set the matching `VITE_API_TARGET`
-in `frontend/.env`.
+| Username | Password | Role | Name | Student id |
+|---|---|---|---|---|
+| `teacher` | `Teacher123` | TEACHER | Ioan Badarinza | — |
+| `catalina` | `Student123` | STUDENT | Catalina Ungurean | 1 |
+| `andrei` | `Student123` | STUDENT | Andrei Popescu | 2 |
+| `maria` | `Student123` | STUDENT | Maria Ionescu | 3 |
+| `radu` | `Student123` | STUDENT | Radu Dumitru | 4 |
+| `elena` | `Student123` | STUDENT | Elena Marin | 5 |
+
+PostgreSQL runs the database creation script only on the first start of a
+volume. If an older volume has only `gradesdb`, keep it and run these commands
+once before starting the whole stack.
+
+```bash
+docker compose up -d --wait postgres
+docker compose exec postgres psql -U grades -d gradesdb -c "CREATE DATABASE authdb OWNER grades"
+```
+
+**If the gateway or front end port is taken**, copy `.env.example` to `.env`
+and change `GATEWAY_PORT` or `FRONTEND_PORT`. On Catalina's machine Jenkins
+holds 8080, so her `.env` says `GATEWAY_PORT=8090`. Inside Docker the gateway
+still listens on 8080. For `npm run dev`, set the matching `VITE_API_TARGET`
+in `frontend/.env`, for example `VITE_API_TARGET=http://localhost:8090`.
 
 ### From the IDE, for development
 
@@ -158,12 +183,13 @@ in `frontend/.env`.
 docker compose up -d postgres          # only the database
 ```
 
-Then run `GradesServiceApplication`, `ReportsServiceApplication`,
-`AuthServiceApplication` and `ApiGatewayApplication`, and:
+Start `GradesServiceApplication`, `AuthServiceApplication`,
+`ReportsServiceApplication` and `ApiGatewayApplication`. Run the following
+commands from the project root to start the front end.
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev                            # http://localhost:5173
 ```
 
@@ -174,8 +200,20 @@ only JDK 21 and Node 22.
 
 ```bash
 ./mvnw clean verify        # Linux, macOS, Git Bash
-mvnw.cmd clean verify      # Windows
+.\mvnw.cmd clean verify    # Windows PowerShell
+
+cd frontend
+npm ci
+npm run build
+npx playwright install chromium
+npm test
 ```
+
+The browser tests start Vite and mock the API. To use an installed Chrome
+instead of downloading Chromium, set `$env:PLAYWRIGHT_CHANNEL='chrome'` in
+PowerShell before `npm test`. For a quick check with Docker running, run
+`bash scripts/smoke-test.sh` from the root. Set `GATEWAY` to the full gateway
+URL if you changed its port.
 
 ---
 
@@ -186,14 +224,14 @@ the tests for their own code.
 
 ### Part 1 — Catalina — **DONE**
 
-The skeleton everybody else builds on, plus the first service end to end.
+The project structure and the first service end to end.
 `docker compose up --build` already brings the whole system up.
 
 **Repository and build**
 - Maven parent with the four modules, committed Maven wrapper, `.gitignore`,
   `.gitattributes`, GitHub Actions building both halves on every push.
 
-**grades-service, complete** — the module that owns the database
+**grades-service, complete** — the module that owns the academic database
 - `Student`, `Subject` and `Grade` entities mapped with JPA and Hibernate.
 - Three Spring Data repositories, with `join fetch` queries so a page of grades
   costs one query instead of one per row.
@@ -212,7 +250,7 @@ The skeleton everybody else builds on, plus the first service end to end.
 - Students list with search, year filter and stat cards; student detail page;
   subjects list with search and semester filter; grades list with filters; and
   the create, edit and delete forms for all three.
-- One stylesheet of design tokens, so the pages of parts 2 and 3 need no new CSS.
+- One stylesheet of design tokens reused by the login and report screens.
 
 **The database**
 - PostgreSQL 16, running as its own container, with the data kept in the named
@@ -226,35 +264,28 @@ The skeleton everybody else builds on, plus the first service end to end.
   `grades-service/src/main/resources/application.yml`, and overridden in
   `docker-compose.yml` with `SPRING_DATASOURCE_URL`, where the host is the name
   of the database container rather than localhost.
-- Only grades-service holds a connection. reports-service has no datasource at
-  all; it reads the data over HTTP. That is what makes the system distributed
-  rather than one application with a database attached.
+- Only grades-service connects to `gradesdb`. reports-service reads the data
+  over HTTP.
 
-**Prepared for both roles, before the login exists**
+**Prepared for both roles**
 - `src/auth/AuthContext.jsx` is the only place the front end learns who is using
   it. It hands every page a role and, for a student, their id.
 - Every page already obeys that role: a student gets their own record as their
   home page, only the subjects they have a grade in, only their own marks, no
   filter by person, and no button that changes anything.
-- `src/api/auth.js` holds the three calls auth-service will answer, and the HTTP
-  client already attaches the token to every request once one is set.
-- `components/RoleSwitcher.jsx` stands in for the login page, so both sides can
-  be used and demonstrated today. It is marked for deletion in part 2.
+- `src/api/auth.js` provides the three calls for a session, and the shared HTTP
+  client attaches the token once one is set.
 - `GET /api/students/{id}/subjects` was added for this: the subjects of one
   student, rather than the whole catalogue.
 
-**auth-service, the fourth microservice, as a skeleton**
-- The module exists, builds and starts on port 8083, with its own Swagger page
-  and `/api/auth/ping` answering through the gateway.
+**auth-service, the fourth microservice, set up in part 1**
+- The module, its Swagger page and its healthcheck on port 8083.
 - It has a **database of its own**, `authdb`, in the same PostgreSQL container,
   created by `docker/postgres-init/01-create-auth-db.sql`, so an account and a
   mark are never in the same schema.
-- `spring-security-crypto` is already a dependency, which is what gives
-  `BCryptPasswordEncoder` without locking every endpoint before a login exists.
+- The `spring-security-crypto` dependency for `BCryptPasswordEncoder`.
 - The gateway already routes `/api/auth/**` to it, and `docker compose up`
   starts it with the rest.
-- Everything inside it is marked `TODO`: the accounts, the hashing and the
-  token are part 2.
 
 **Docker**
 - A multi stage Dockerfile per service, healthchecks, startup ordering.
@@ -275,90 +306,183 @@ The skeleton everybody else builds on, plus the first service end to end.
 
 ---
 
-### Part 2 — member 2 — **TO DO**
+### Part 2 — Bogdan — **DONE**
 
-Two services: the reports, and the login as a microservice of its own.
-Both skeletons for reports already boot and are wired; auth-service is new.
+Rista Bogdan-Nicolae implemented the reports and login services, their React
+screens and the tests for both.
 
 #### A. reports-service — the analytics
 
-The module starts, has Swagger, and `GradesClient` already performs the HTTP
-calls to grades-service. What is missing:
+**Reports over HTTP**
+- `GradeView` carries the student, the subject, its credits, the mark and the
+  `passing` flag. `GradesClient` reads these records from grades-service with
+  Spring `RestClient`. The module has no datasource.
+- `ReportController` publishes five GET endpoints under `/api/reports`.
+  `AuthClient` forwards the bearer token to `GET /api/auth/me` before the
+  controller asks for any grades.
+- `/students/{id}/average` returns a `StudentAverage` to a teacher or to that
+  student. A single list of grades gives the student's figures and position.
+  If the id is absent, a filtered request distinguishes an ungraded student
+  from an unknown one. Only the student's own results leave the service.
+- `/ranking` returns a list of `RankingEntry` records. `/overview` returns an
+  `OverallReport` with the numbers of graded students, subjects covered and
+  grades, both averages, the pass rate and the top student.
+- `/subjects/{id}/statistics` returns a `SubjectStatistics` record with the
+  count, average, highest and lowest marks and pass rate.
+  `/subjects/{id}/distribution` returns ten `GradeDistribution` records in
+  order, each with a `value` and a `count`. Both calls use the subject filter.
+- The class and subject reports require a teacher. The global exception
+  handler keeps the grades-service error format, including 404 for an unknown
+  id and 503 when one of the services it calls is unavailable.
 
-**Backend**
-- `service/ReportService.java`, computing from the `List<GradeView>` the client
-  returns:
-  - average per student, simple and **weighted by credits**;
-  - ranking of students by weighted average;
-  - statistics per subject: average, highest, lowest, pass rate;
-  - the **distribution of marks**, how many students got each value from 1 to 10;
-  - overall figures: students graded, global pass rate.
-- DTOs: `StudentAverage`, `SubjectStatistics`, `RankingEntry`,
-  `GradeDistribution`, `OverallReport`.
-- `controller/ReportController.java`:
-  - `GET /api/reports/students/{id}/average`
-  - `GET /api/reports/subjects/{id}/statistics`
-  - `GET /api/reports/subjects/{id}/distribution`
-  - `GET /api/reports/ranking`
-  - `GET /api/reports/overview`
-- A `@RestControllerAdvice` turning a failed call to grades-service into HTTP 503
-  with a clear message, so the UI can say the data source is down.
-- Delete `controller/HealthController.java` once the real endpoints exist.
+**Calculations in `ReportService`**
+- The simple average is the sum of the marks divided by their count. The
+  weighted average is `sum(grade × credits) / sum(credits)`. Both include
+  failed marks. The overall figures use all grades directly.
+- The pass rate is `100 × passing grades / grades`. Only marks with
+  `passing = true` earn credits.
+- Ranking compares the unrounded fractions, highest first. Equal values share
+  a position, for example 1, 1, 3. Student id in ascending order breaks ties
+  for display and selects the first entry on the overview.
+- Averages and percentages are rounded once, to two decimals with `HALF_UP`.
+  Counts start at zero. Undefined averages, rates, extremes and positions
+  are `null`. Only students with graded credits enter the ranking.
+- With the demo data, 5 students have 10 marks and 90% pass. Maria Ionescu
+  is first with 9.50. Catalina Ungurean has 9.00 simple and 145/16 = 9.0625
+  weighted, shown as 9.06. Mobile and Cloud Applications has one 4 and one
+  9, an average of 6.50 and a pass rate of 50%.
 
-**Front end**
-- `src/api/reports.js`, built like `students.js`.
-- Replace `src/pages/reports/ReportsPage.jsx` with the real screens:
-  - a ranking table, and a **bar chart of the ranking**;
-  - a per subject panel with the statistics and a **histogram of the grade
-    distribution**, the ten bars from 1 to 10;
-  - the overall figures in the stat cards that are already on the page.
-- Charts with [Recharts](https://recharts.org); reuse `useAsyncList`,
-  `StatusMessage`, `EmptyState` and the existing `.panel`, `.stat`, `.table`
-  classes, so no new CSS is needed.
+**React reports**
+- `src/api/reports.js` uses the shared HTTP client. `ReportsPage` reuses
+  `useAsyncList`, the stat cards, tables, avatars, grade badges, empty
+  states and error messages. Failed requests can be retried.
+- Teachers see the ranking table and a horizontal Recharts bar chart.
+  Picking a subject updates its statistics and histogram from 1 to 10.
+- Students see their averages, credits earned, marks by subject, pass rate
+  and position. Their browser never requests the class ranking.
 
-#### B. auth-service — the login, as a new microservice
+#### B. auth-service — accounts and login
 
-The module already exists as a skeleton: it builds, starts on port 8083,
-connects to its own database `authdb`, publishes a Swagger page and answers
-`/api/auth/ping` through the gateway. Build the rest of it like grades-service,
-same package layout and same error handling.
+**The database**
+- Flyway runs `V1__create_users.sql` on `authdb`. Hibernate validates the
+  `users` and `revoked_tokens` tables. The migration seeds the six demo
+  accounts listed under [How to run it](#how-to-run-it).
+- Each `User` has a unique lowercase username, BCrypt password hash, full
+  name, role and enabled flag. `studentId` is null for a teacher and a
+  positive id from grades-service for a student. There is no cross-database
+  foreign key.
+- Only a teacher can use `POST /api/auth/users`. Supply `username`, `password`,
+  `fullName`, `role` and, for a student, `studentId`. Usernames accept 3–80
+  letters (A–Z, a–z), digits, dots, underscores or hyphens. Passwords require
+  8–72 characters and at most 72 UTF-8 bytes. The service checks the student
+  over HTTP and hashes the password with `BCryptPasswordEncoder`.
 
-**Backend**
-- Entity `User`: username, password hash, full name, role, enabled.
-- Role enum with two values: `TEACHER`, who may read and change everything, and
-  `STUDENT`, who may only read their own record. The front end already behaves
-  this way, so nothing on the pages has to change.
-- Passwords hashed with **BCrypt**, never stored in clear.
-- Flyway migration creating the table, one teacher account and one account
-  per seeded student, so the demo can show both sides.
-- Endpoints:
-  - `POST /api/auth/login` — username and password in, a **JWT** out, with the
-    role and an expiry;
-  - `POST /api/auth/logout` — invalidates the token;
-  - `GET /api/auth/me` — who the current token belongs to;
-  - `POST /api/auth/users` — create an account, teacher only.
-- Turn Flyway back on in `application.yml` once `V1__create_users.sql`
-  exists; it is off only because the migration folder is empty.
-- Delete `controller/HealthController.java` when the real controller lands.
+**Login and logout**
+- `POST /api/auth/login` accepts a JSON username and password. Wrong credentials
+  and disabled accounts get the same 401. A successful response contains
+  `id`, `username`, `displayName`, `role`, `studentId`, `token` and `expiresAt`.
+- `GET /api/auth/me` returns the same session details without the token after
+  checking its signature, claims, revocation and the current account.
+- `POST /api/auth/logout` records that token's id and expiry in `revoked_tokens`.
+  Other logins stay active. Each logout also removes expired entries.
+- Both services publish Swagger UI with Bearer authentication. Log in on
+  the auth page and paste just the token into **Authorize** on either page.
+  Actuator health remains public.
 
-**Front end** — most of this is already done, see part 1
-- `src/api/auth.js` already holds the three calls, and `src/api/client.js`
-  already attaches the token to every request once one is set.
-- `src/auth/AuthContext.jsx` is the single place that knows who is signed in.
-  Replace `restoreSession` with `authApi.me()`, and have the login page call
-  `signIn` with what `authApi.login` returned.
-- What is actually left: **the login page itself**, a log out button in the
-  header where `Layout.jsx` marks the spot, and sending the user back to the
-  login page on a 401.
-- The role aware pages are finished. Nothing on them has to change.
+For example, after creating a new student in the Students page, a teacher
+can send the following body to `POST /api/auth/users`. Replace `6` with
+the student's actual id and choose a new password.
 
-**Tests**
-- Unit tests for the calculations with a mocked `GradesClient`: averages,
-  weighted averages, pass rate, distribution, empty list, a student with no
-  grades.
-- Unit tests for the authentication: correct password, wrong password, unknown
-  user, expired token.
-- MockMvc tests for both controllers.
+```json
+{
+  "username": "ana.pop",
+  "password": "Example123",
+  "fullName": "Ana Pop",
+  "role": "STUDENT",
+  "studentId": 6
+}
+```
+
+**React login**
+- `LoginPage` validates the form and calls `authApi.login`. `AuthContext`
+  keeps the token in the tab's `sessionStorage`, installs it in the HTTP
+  client before calling `authApi.me` on refresh and waits for validation
+  before rendering the signed-in pages.
+- A teacher lands on Students. A student lands on their record. The router
+  redirects a different student id before loading it. Subject and grade
+  lists use the signed-in student's own id.
+- The header's **Log out** button calls the server and clears the session.
+  Expiry and a 401 on a signed-in request return the user to login. A bad
+  password leaves the error on the login form.
+
+**Docker**
+- Compose passes `APP_GRADES_SERVICE_URL` to both services and
+  `APP_AUTH_SERVICE_URL` to reports-service. The local defaults are
+  `http://localhost:8081` and `http://localhost:8083`. In Docker the hosts
+  are `grades-service` and `auth-service`.
+- Reports waits for both services' healthchecks. The auth container reads
+  `JWT_SECRET` and `JWT_EXPIRATION_MINUTES` from the environment.
+- The gateway and grades-service allow browser requests from `localhost`
+  and `127.0.0.1` on the configured front end port and Vite's port 5173.
+
+#### JWT contract for part 3
+
+Use `Authorization: Bearer <token>`. `JwtService` issues signed JJWT tokens
+using **HS256**. `JWT_SECRET` is standard Base64 encoding of a 32-byte random
+key. Decode it before use. An empty value generates a new key at startup,
+so restarting auth-service ends existing sessions. For local verification
+in the gateway, supply the same secret to both services via the environment.
+Keep it out of Git and the browser. `JWT_EXPIRATION_MINUTES` defaults to 60
+and must be positive.
+
+| Claim | Type | Meaning |
+|---|---|---|
+| `iss` | string | `auth-service` |
+| `sub`, `username` | string | the same lowercase username |
+| `userId` | number | account id in `authdb` |
+| `role` | string | `TEACHER` or `STUDENT` |
+| `studentId` | number | academic id for a student, absent for a teacher |
+| `iat`, `exp` | number | issued and expiry times in Unix seconds |
+| `jti` | string | a new UUID for every login |
+
+The gateway can forward the bearer header directly to auth-service at
+`GET /api/auth/me` for each protected request, as reports-service does.
+Use the internal service URL to avoid routing back through the gateway.
+A 200 supplies the current identity. Reject missing, invalid, expired or
+revoked tokens with 401, deny the wrong role or student id with 403, and
+fail closed if the check is unavailable. Leave login public.
+
+If validating locally as well, allow only HS256, verify the signature,
+issuer, required claims and `iat <= now < exp`, and match the account and
+student ids to their roles. A signature alone cannot detect logout or a
+disabled account. Check `/me` before serving a protected response, including
+a cache hit. Keep personal responses separate per student.
+
+**Tests — 82 new Maven tests, all passing**
+
+| Class | Executed | Passed |
+|---|---:|---:|
+| `ReportServiceTest` | 16 | 16 |
+| `ReportControllerTest` | 24 | 24 |
+| `AuthServiceTest` | 6 | 6 |
+| `JwtServiceTest` | 11 | 11 |
+| `AuthControllerTest` | 25 | 25 |
+| **New in part 2** | **82** | **82** |
+
+- The Maven Surefire reports from `clean verify` show **153/153** across
+  all four modules, with no failures, errors or skips. The existing
+  `ReportsServiceApplicationTests` and `AuthServiceApplicationTests` each
+  passed once and are already counted in part 1.
+- Mockito covers the calculations and credential checks. MockMvc covers
+  all nine endpoints, access rules, error responses and OpenAPI. The auth
+  integration tests run the Flyway migration on H2 and verify every demo
+  password and student id.
+- `frontend/tests/session.spec.js` passed **8/8** Playwright tests with
+  mocked API responses. The production build passed after `npm ci`.
+- Verified the running Docker stack through the gateway and in Chrome,
+  including both roles, session restoration, logout, CRUD, the demo reports,
+  both charts and Swagger UI. Stopping grades-service produced a readable
+  503 and retry worked after the service restarted.
 
 ---
 
@@ -370,9 +494,9 @@ Routing already works; the rest is here.
 **api-gateway**
 - **Enforce the login**: validate the JWT issued by auth-service on every route,
   reject anything without a valid token with 401, and check the role for the
-  routes that need one. This is the piece that makes the login real, because the
-  gateway is the only door into the system.
-- Route `/api/auth/**` to auth-service, leaving login itself public.
+  routes that need one. Check ownership on student requests and make sure
+  academic services cannot be reached around the gateway.
+- Keep the existing `/api/auth/**` route, leaving login itself public.
 - A rate limiting filter.
 - One Swagger page aggregating all four services, so the examiner opens a
   single URL.
@@ -385,9 +509,8 @@ Routing already works; the rest is here.
   Resilience4j, which Spring Cloud Gateway supports directly.
 - A **fallback answer**, so when grades-service is down the user is told that
   the service is unavailable instead of waiting on a request that hangs.
-- Today one service dying takes the whole application down with it. This is
-  what makes it degrade instead, and it demonstrates well: stop one container
-  in front of the examiner and the application keeps standing.
+- Demonstrate gateway recovery by stopping one service and showing which
+  requests still work. Part 2 already handles unavailable services for reports.
 
 **Caching the reports**
 - The reports are recomputed from the raw marks on every single call. Cache the
@@ -395,9 +518,10 @@ Routing already works; the rest is here.
 - Measure it before and after; the difference is a real number to put in the
   documentation.
 
-**End to end tests** — nobody else covers this
-- Part 1 tests stop at grades-service and part 2 tests stop at reports-service.
-  Nothing yet proves the four services work together.
+**End to end tests**
+- The automated tests in parts 1 and 2 exercise individual services and the
+  front end with mocked HTTP responses. The full-stack check still needs
+  its own automated suite in the repository.
 - Drive the whole stack, browser → gateway → service → database, with
   Testcontainers or against a running `docker compose`.
 - Add that suite to the GitHub Actions workflow, so a broken container fails
@@ -419,15 +543,17 @@ for it. The written documentation has to explain the how and the why.
 
 ### Order of work
 
-Parts 2 and 3 both start from what part 1 produced and can be written at the
-same time. The one thing to agree on early is the **shape of the token**, since
-part 2 issues it and part 3 checks it.
+Parts 1 and 2 are complete. Part 3 can use the existing routes and the
+[JWT contract](#jwt-contract-for-part-3) to enforce access at the gateway.
 
 ---
 
 ## API reference
 
-Live documentation: `http://localhost:8081/swagger-ui.html`.
+Swagger UI is available for [grades](http://localhost:8081/swagger-ui.html),
+[reports](http://localhost:8082/swagger-ui.html) and
+[auth](http://localhost:8083/swagger-ui.html). The browser uses the gateway
+on port 8080 by default.
 
 | Method | Path | What it does |
 |---|---|---|
@@ -449,25 +575,40 @@ Live documentation: `http://localhost:8081/swagger-ui.html`.
 | POST | `/api/grades` | award, 201 |
 | PUT | `/api/grades/{id}` | update |
 | DELETE | `/api/grades/{id}` | delete, 204 |
+| POST | `/api/auth/login` | exchange `username` and `password` for a JWT and account details |
+| POST | `/api/auth/logout` | revoke the current bearer token, 204 |
+| GET | `/api/auth/me` | validate the token and return the active account and expiry |
+| POST | `/api/auth/users` | create a teacher or student account, teacher only, 201 |
+| GET | `/api/reports/students/{id}/average` | averages, credits, pass rate and position, teacher or that student |
+| GET | `/api/reports/subjects/{id}/statistics` | grade count, average, highest, lowest and pass rate, teacher only |
+| GET | `/api/reports/subjects/{id}/distribution` | counts for every grade from 1 to 10, teacher only |
+| GET | `/api/reports/ranking` | students ordered by weighted average, teacher only |
+| GET | `/api/reports/overview` | class figures and top student, teacher only |
 
 ### Status codes
 
 | Code | When |
 |---|---|
-| 400 | the payload failed validation; the body lists the rejected fields |
-| 404 | the student, subject or grade does not exist |
-| 409 | duplicate e-mail, registration number or subject code, or a second grade for the same student and subject |
-| 401 | *(part 2 and 3)* missing or invalid login token |
-| 503 | *(part 2)* reports-service could not reach grades-service |
+| 200 | successful read, update or login |
+| 201 | a record or account was created |
+| 204 | a record was deleted or the current token was revoked |
+| 400 | invalid payload or report id, including inconsistent role and student id |
+| 401 | wrong credentials, disabled account, or missing, invalid, expired or revoked token |
+| 403 | the signed-in user cannot perform the operation or read that report |
+| 404 | the student, subject, grade or endpoint does not exist |
+| 405 | the HTTP method is unsupported on an auth or reports endpoint |
+| 409 | duplicate username, e-mail, registration number, subject code or student and subject pair |
+| 503 | reports cannot reach grades or auth, or auth cannot verify the student id with grades |
 
-Every error has the same shape:
+The three services use the following error format. Validation failures
+include `fieldErrors` when individual fields were rejected.
 
 ```json
 {
   "timestamp": "2026-12-14T11:20:31.512+02:00",
-  "status": 409,
-  "error": "Conflict",
-  "message": "A student with e-mail andrei.popescu@student.ro already exists",
+  "status": 400,
+  "error": "Bad Request",
+  "message": "The submitted data is not valid",
   "path": "/api/students",
   "fieldErrors": { "email": "E-mail must be a valid address" }
 }

@@ -3,9 +3,7 @@ package ro.tpjad.auth;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
-// Entry point of auth-service, the module that will own the accounts and the
-// login token. It listens on port 8083 and has a database of its own, so the
-// marks and the passwords never live in the same schema.
+// Entry point of the accounts and authentication service on port 8083
 @SpringBootApplication
 public class AuthServiceApplication {
 

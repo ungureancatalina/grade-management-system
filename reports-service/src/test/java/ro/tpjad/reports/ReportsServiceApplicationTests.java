@@ -3,7 +3,7 @@ package ro.tpjad.reports;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
-// Smoke test proving the skeleton starts
+// Smoke test proving the reports service starts
 @SpringBootTest
 class ReportsServiceApplicationTests {
 

@@ -5,7 +5,11 @@
 #   api-gateway     http://localhost:8080   single entry point for /api
 #   grades-service  http://localhost:8081   Swagger at /swagger-ui.html
 #   reports-service http://localhost:8082   Swagger at /swagger-ui.html
-#   postgres        localhost:5432          database gradesdb
+#   auth-service    http://localhost:8083   Swagger at /swagger-ui.html
+#   postgres        localhost:5432          databases gradesdb and authdb
+
+# Browser requests keep the original host port through nginx and Vite.
+x-browser-origins: &browser-origins "http://localhost:${FRONTEND_PORT:-3000},http://127.0.0.1:${FRONTEND_PORT:-3000},http://localhost:5173,http://127.0.0.1:5173"
 
 services:
   postgres:
@@ -38,6 +42,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/gradesdb
       SPRING_DATASOURCE_USERNAME: grades
       SPRING_DATASOURCE_PASSWORD: grades
+      APP_CORS_ALLOWED_ORIGINS: *browser-origins
     ports:
       - "8081:8081"
     depends_on:
@@ -57,12 +62,14 @@ services:
       dockerfile: docker/reports-service.Dockerfile
     container_name: gms-reports-service
     environment:
-      # This is the HTTP link between the two backend modules
       APP_GRADES_SERVICE_URL: http://grades-service:8081
+      APP_AUTH_SERVICE_URL: http://auth-service:8083
     ports:
       - "8082:8082"
     depends_on:
       grades-service:
+        condition: service_healthy
+      auth-service:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8082/actuator/health"]
@@ -82,6 +89,9 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/authdb
       SPRING_DATASOURCE_USERNAME: grades
       SPRING_DATASOURCE_PASSWORD: grades
+      APP_GRADES_SERVICE_URL: http://grades-service:8081
+      JWT_SECRET: ${JWT_SECRET:-}
+      JWT_EXPIRATION_MINUTES: ${JWT_EXPIRATION_MINUTES:-60}
     ports:
       - "8083:8083"
     depends_on:
@@ -104,7 +114,7 @@ services:
       APP_GRADES_SERVICE_URL: http://grades-service:8081
       APP_REPORTS_SERVICE_URL: http://reports-service:8082
       APP_AUTH_SERVICE_URL: http://auth-service:8083
-      APP_CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:5173
+      APP_CORS_ALLOWED_ORIGINS: *browser-origins
     ports:
       # Override GATEWAY_PORT in a local .env if something else holds 8080
       - "${GATEWAY_PORT:-8080}:8080"

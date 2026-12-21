@@ -14,16 +14,10 @@
     <name>Auth Service</name>
     <description>Accounts, roles and the login token</description>
 
-    <!--
-        SKELETON - owned by team member 2.
-        It boots, connects to its own database, answers /actuator/health and
-        publishes an empty Swagger page. The accounts, the password hashing
-        and the token are still to be written.
+    <properties>
+        <jjwt.version>0.13.0</jjwt.version>
+    </properties>
 
-        The password hashing dependency is already here: spring-security-crypto
-        gives BCryptPasswordEncoder without pulling in the whole of Spring
-        Security, which would lock every endpoint before there is a login.
-    -->
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -44,6 +38,23 @@
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-crypto</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-api</artifactId>
+            <version>${jjwt.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-impl</artifactId>
+            <version>${jjwt.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-jackson</artifactId>
+            <version>${jjwt.version}</version>
+            <scope>runtime</scope>
         </dependency>
         <dependency>
             <groupId>org.springdoc</groupId>

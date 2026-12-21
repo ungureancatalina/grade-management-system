@@ -14,11 +14,6 @@
     <name>Reports Service</name>
     <description>Computes averages, rankings and statistics by calling grades-service over HTTP</description>
 
-    <!--
-        SKELETON - owned by team member 2.
-        It boots, answers /actuator/health and publishes an empty Swagger page.
-        Everything under service/ and controller/ is still to be written.
-    -->
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>

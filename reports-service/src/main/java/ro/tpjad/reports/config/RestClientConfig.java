@@ -5,20 +5,19 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.client.RestClient;
 
-// HTTP client used to reach grades-service
+// The two services the reports depend on
 @Configuration
 public class RestClientConfig {
 
-    private final String gradesServiceUrl;
-
-    // Reads the address of grades-service from configuration
-    public RestClientConfig(@Value("${app.grades-service.url}") String gradesServiceUrl) {
-        this.gradesServiceUrl = gradesServiceUrl;
+    @Bean
+    public RestClient gradesServiceClient(RestClient.Builder builder,
+                                          @Value("${app.grades-service.url}") String url) {
+        return builder.baseUrl(url).build();
     }
 
-    // Builds the client every service class of this module should use
     @Bean
-    public RestClient gradesServiceClient(RestClient.Builder builder) {
-        return builder.baseUrl(gradesServiceUrl).build();
+    public RestClient authServiceClient(RestClient.Builder builder,
+                                        @Value("${app.auth-service.url}") String url) {
+        return builder.baseUrl(url).build();
     }
 }

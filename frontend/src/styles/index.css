@@ -107,7 +107,7 @@ h1, h2, h3 {
 .app-account { display: flex; align-items: center; gap: 14px; }
 
 .app-account__who { display: flex; flex-direction: column; line-height: 1.25; }
-.app-account__name { font-weight: 600; font-size: 14px; }
+.app-account__name { font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
 .app-account__role {
   font-size: 11px;
   letter-spacing: .08em;
@@ -135,6 +135,36 @@ h1, h2, h3 {
   width: 100%;
   margin: 0 auto;
   padding: 30px 30px 56px;
+}
+
+/* ----------------------------------------------------------- login ------ */
+.login {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+
+.login__card { width: min(100%, 430px); padding: clamp(20px, 5vw, 36px); }
+.login__card .app-brand {
+  padding-bottom: 24px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+.login__card .app-brand__mark { flex-shrink: 0; }
+.login__card .button { width: 100%; margin-top: 10px; }
+.login__password { position: relative; }
+.login__password input { padding-right: 68px; }
+.login__password .link {
+  position: absolute;
+  right: 12px;
+  top: 31px;
+  padding: 6px;
+  border: none;
+  background: transparent;
+  font-family: var(--sans);
+  cursor: pointer;
 }
 
 /* ------------------------------------------------------- page head ------ */
@@ -439,8 +469,8 @@ input[type="date"], input[type="number"] { font-family: var(--mono); font-size: 
 
 .confirm-text { margin: 0; color: var(--ink-soft); }
 
-/* ---------------------------------------------------- placeholders ------ */
-.empty-state, .placeholder {
+/* ---------------------------------------------------- empty states ------ */
+.empty-state {
   background: var(--card);
   border: 1px dashed var(--line-strong);
   border-radius: var(--radius);
@@ -449,7 +479,7 @@ input[type="date"], input[type="number"] { font-family: var(--mono); font-size: 
   color: var(--muted);
 }
 
-.empty-state__title, .placeholder__title {
+.empty-state__title {
   margin: 0 0 7px;
   font-family: var(--serif);
   font-size: 18px;
@@ -459,20 +489,51 @@ input[type="date"], input[type="number"] { font-family: var(--mono); font-size: 
 
 .empty-state__hint { margin: 0; font-size: 14px; }
 
-.placeholder { text-align: left; padding: 26px 28px; }
-.placeholder p { margin: 0 0 9px; }
-.placeholder p:last-child { margin-bottom: 0; }
+.loading { color: var(--muted); padding: 20px 0; font-style: italic; }
 
-.placeholder code {
-  font-family: var(--mono);
-  font-size: 12.5px;
-  background: var(--ochre-soft);
-  color: var(--ochre);
-  padding: 2px 7px;
-  border-radius: 5px;
+/* --------------------------------------------------------- reports ------ */
+.reports .stat-row { margin-bottom: 0; }
+.reports .stat__value { overflow-wrap: anywhere; }
+.reports__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 12px 0 16px;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+.reports .panel + .page-head__sub { margin-top: 16px; }
+.reports__ranking, .reports__results { display: grid; gap: 16px; }
+.reports__ranking .table td, .reports__ranking .table th { padding: 14px 12px; }
+.reports__ranking .panel { overflow: auto; max-height: 480px; }
+
+.reports__subject {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 30px 0 13px;
+}
+.reports__subject .section-title { margin: 0; }
+.reports__subject select { max-width: 100%; }
+.reports__chart { margin: 0; min-width: 0; padding: 16px 14px 10px; }
+.reports__chart figcaption { margin: 0 0 8px 6px; font-weight: 600; font-size: 14px; }
+
+@media (min-width: 1000px) {
+  .reports__ranking { grid-template-columns: 56% 1fr; }
+  .reports__results { grid-template-columns: 40% 1fr; }
+  .reports__results .stat-row { grid-template-columns: repeat(2, 1fr); }
+  .reports__results .stat { display: grid; align-content: center; }
 }
 
-.loading { color: var(--muted); padding: 20px 0; font-style: italic; }
+@media (max-width: 520px) {
+  .reports .stat { padding: 14px; }
+  .reports .stat__value { font-size: 23px; }
+  .reports .table td, .reports .table th { padding: 12px 8px; }
+  .reports .table th { font-size: 10px; }
+  .reports .avatar { display: none; }
+}
 
 /* ------------------------------------------------------ responsive ------ */
 @media (max-width: 900px) {

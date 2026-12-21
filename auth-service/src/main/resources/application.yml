@@ -22,13 +22,27 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
 
-  # TODO team member 2: write V1__create_users.sql under db/migration and turn
-  # this on. It is off while the folder is empty, because Flyway refuses to
-  # start when it cannot find the location.
   flyway:
-    enabled: false
+    enabled: true
     locations: classpath:db/migration
-    baseline-on-migrate: true
+
+  jackson:
+    deserialization:
+      fail-on-numbers-for-enums: true
+      accept-float-as-int: false
+
+  http:
+    client:
+      connect-timeout: 2s
+      read-timeout: 5s
+
+app:
+  grades-service:
+    url: ${APP_GRADES_SERVICE_URL:http://localhost:8081}
+  jwt:
+    # An empty value gives each local run a fresh signing key.
+    secret: ${JWT_SECRET:}
+    expiration-minutes: ${JWT_EXPIRATION_MINUTES:60}
 
 springdoc:
   swagger-ui:

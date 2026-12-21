@@ -4,11 +4,17 @@ server:
 spring:
   application:
     name: reports-service
+  http:
+    client:
+      connect-timeout: 2s
+      read-timeout: 5s
 
 app:
   grades-service:
     # Inside Docker this becomes http://grades-service:8081
     url: ${APP_GRADES_SERVICE_URL:http://localhost:8081}
+  auth-service:
+    url: ${APP_AUTH_SERVICE_URL:http://localhost:8083}
 
 springdoc:
   swagger-ui:
