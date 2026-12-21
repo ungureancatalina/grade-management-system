@@ -20,6 +20,8 @@ dependency-reduced-pom.xml
 node_modules/
 frontend/dist/
 frontend/.vite/
+frontend/test-results/
+frontend/playwright-report/
 npm-debug.log*
 yarn-error.log*
 .pnpm-debug.log*

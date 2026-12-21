@@ -31,10 +31,15 @@ export default function GradesPage () {
     subjectId: subjectId ? Number(subjectId) : undefined
   }), [isStudent, ownStudentId, studentId, subjectId])
 
-  const { items, loading, error, reload, setError } = useAsyncList(
-    () => gradesApi.list(filters),
-    [filters.studentId, filters.subjectId]
+  const { items: loaded, loading, error, reload, setError } = useAsyncList(
+    () => isStudent ? studentsApi.grades(ownStudentId) : gradesApi.list(filters),
+    [isStudent, filters.studentId, isStudent ? null : filters.subjectId]
   )
+
+  // The API applies only one filter. Keep the student scope and narrow it locally.
+  const items = filters.studentId && filters.subjectId
+    ? loaded.filter((grade) => grade.subjectId === filters.subjectId)
+    : loaded
 
   // The dropdowns are needed by both the filters and the form, so they are
   // loaded once when the page mounts.

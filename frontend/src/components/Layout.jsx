@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 
@@ -5,7 +6,13 @@ import { useAuth } from '../auth/AuthContext.jsx'
 // The navigation follows the role, so a student is never offered a page that
 // lists other people.
 export default function Layout ({ children }) {
-  const { isStudent, studentId, user } = useAuth()
+  const { isStudent, studentId, user, signOut } = useAuth()
+  const [busy, setBusy] = useState(false)
+
+  const logout = async () => {
+    setBusy(true)
+    await signOut()
+  }
 
   return (
     <div className="app">
@@ -20,12 +27,15 @@ export default function Layout ({ children }) {
               </div>
             </div>
 
-            {/* Part 2 puts the log out button here, next to the name. */}
             <div className="app-account">
               <div className="app-account__who">
                 <span className="app-account__name">{user?.displayName}</span>
                 <span className="app-account__role">{isStudent ? 'Student' : 'Teacher'}</span>
               </div>
+              <button type="button" className="button button--ghost button--small"
+                      onClick={logout} disabled={busy}>
+                {busy ? 'Signing out...' : 'Log out'}
+              </button>
             </div>
           </div>
 

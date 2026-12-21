@@ -4,18 +4,24 @@
 
 const BASE = '/api'
 
-// The login token, once auth-service issues one. AuthContext is what sets it;
-// every request then carries it, so no page has to think about authentication.
+// AuthContext supplies the token and handles an expired session for every page.
 let authToken = null
+let onUnauthorized = null
 
 // Stores the token used by the requests from now on, or clears it with null
 export function setAuthToken (token) {
   authToken = token
 }
 
+export function setUnauthorizedHandler (handler) {
+  onUnauthorized = handler
+}
+
 // Turns a failed response into an Error with a readable message
 async function toError (response) {
-  let message = `Request failed with status ${response.status}`
+  let message = response.status >= 500
+    ? 'The service is unavailable. Please try again later.'
+    : `Request failed with status ${response.status}`
   try {
     const body = await response.json()
     if (body.message) {
@@ -38,12 +44,22 @@ async function toError (response) {
 // Performs a request and parses the JSON answer
 async function request (path, options = {}) {
   const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) }
-  if (authToken) {
-    headers.Authorization = `Bearer ${authToken}`
+  const token = path === '/auth/login' ? null : authToken
+  if (token) {
+    headers.Authorization = `Bearer ${token}`
   }
 
-  const response = await fetch(`${BASE}${path}`, { ...options, headers })
+  let response
+  try {
+    response = await fetch(`${BASE}${path}`, { ...options, headers })
+  } catch {
+    throw new Error('Could not reach the server. Check your connection and try again.')
+  }
 
+  // A late response from an earlier session must not sign out a new user.
+  if (response.status === 401 && token && token === authToken) {
+    onUnauthorized?.()
+  }
   if (!response.ok) {
     throw await toError(response)
   }

@@ -1,7 +1,6 @@
 import { http } from './client.js'
 
-// Calls against /api/auth, answered by auth-service once part 2 builds it.
-// The gateway routes this prefix, so nothing here changes when it arrives.
+// Calls against /api/auth
 export const authApi = {
   // Exchanges a username and a password for a token
   login (username, password) {
